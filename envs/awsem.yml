@@ -1,0 +1,36 @@
+name: frustratometer_galpern2025
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - python=3.11
+  - pip
+  - git
+
+  # core scientific stack
+  - numpy
+  - scipy
+  - pandas
+  - numba
+
+  # biology / structure
+  - biopython
+  - prody
+
+  # validation / parsing
+  - pydantic>=2
+  - pyparsing<=3.1.1
+
+  # plotting  
+  - matplotlib
+  - seaborn
+
+  - parallel
+  - psutil>=5.9
+  - pyyaml
+
+  - pip:
+      - py3Dmol
+      # Install frustratometer from the pinned release used in Galpern et al. 2025.
+      # pydca is intentionally omitted — only needed for DCA/MSA functions, not AWSEM.
+      - git+https://github.com/HanaJaafari/Frustratometer@galpern2025

@@ -1,0 +1,32 @@
+name: PottsMPNN
+channels:
+  - conda-forge
+dependencies:
+  # Python
+  - python=3.10
+
+  # Core scientific computing (from conda-forge)
+  - numpy
+  - scipy
+  - pandas
+  - matplotlib
+  - seaborn
+
+  # Bioinformatics and structure
+  - biopython
+  - prody  # May be useful for PDB handling
+
+  # Configuration and utilities
+  - pyyaml
+  - omegaconf
+  - tqdm
+
+  # Jupyter support (optional, for notebooks)
+  - jupyter
+  - ipykernel
+
+  # Pip (required for pip installs)
+  - pip
+
+  # NOTE: PyTorch will be installed via pip in bootstrap script
+  # This is more flexible for CUDA versions on different clusters
