@@ -3,6 +3,12 @@ notebooks/*.pdb
 notebooks/*.csv
 notebooks/*.fasta
 
+# ── Benchmark data (PDB copies + raw model outputs) ──────────────────────────
+benchmark_data/pdbs/
+benchmark_data/outputs/
+benchmark_results/
+results/
+
 # ── Python cache ──────────────────────────────────────────────────────────────
 __pycache__/
 *.py[cod]

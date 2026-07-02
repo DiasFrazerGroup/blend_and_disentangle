@@ -1,0 +1,25 @@
+name: blend_and_disentangle
+channels:
+  - conda-forge
+  - defaults
+dependencies:
+  - python=3.11
+  - numpy>=1.24
+  - pandas>=2.0
+  - matplotlib>=3.7
+  - scipy>=1.10
+  - biopython>=1.81
+  - ipykernel
+  - psutil
+  - requests
+  - pip
+  - pip:
+    # PyTorch — CPU version installed by default.
+    # For GPU (recommended for ESM1v): after creating the env, run:
+    #   pip install torch --index-url https://download.pytorch.org/whl/cu118
+    - torch
+    - transformers>=4.30
+    - accelerate
+    - omegaconf
+    - prody
+    - "frustratometer @ git+https://github.com/HanaJaafari/Frustratometer@galpern2025"

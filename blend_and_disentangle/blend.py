@@ -34,7 +34,7 @@ _DTYPE = {"position": int, "wt_aa": str, "mut_aa": str}
 
 
 def blend(awsem_csv, model2_csv, output_csv, blend_name=DEFAULT_BLEND,
-          awsem_col="AWSEM", model2_col=None):
+          awsem_col="AWSEM", model2_col=None, lambda_val=None):
     """
     Blend AWSEM and a second structural model into blend_ddG.
 
@@ -45,6 +45,8 @@ def blend(awsem_csv, model2_csv, output_csv, blend_name=DEFAULT_BLEND,
         blend_name:  Key into params.BLENDS (default: "awsem_pottsMPNN").
         awsem_col:   Score column name in AWSEM CSV (default: "AWSEM").
         model2_col:  Score column name in model2 CSV (default: from params.BLENDS).
+        lambda_val:  Override blend weight on model2 (0=pure AWSEM, 1=pure model2).
+                     Overrides the lambda stored in BLENDS[blend_name].
 
     Returns:
         DataFrame with columns [position, wt_aa, mut_aa, blend_ddG].
@@ -54,15 +56,20 @@ def blend(awsem_csv, model2_csv, output_csv, blend_name=DEFAULT_BLEND,
         model2_col = spec["model2_col"]
 
     scale_awsem  = spec["scale_awsem"]
-    weight_awsem = spec["weight_awsem"]
     scale_m2     = spec["scale_model2"]
-    weight_m2    = spec["weight_model2"]
 
-    print(f"  Blend: {blend_name}  ({spec['description']})")
-    print(f"    AWSEM:   scale={scale_awsem}  weight={weight_awsem}")
-    print(f"    Model2:  scale={scale_m2}  weight={weight_m2}  col={model2_col}")
-    print(f"    Formula: blend_ddG = {scale_awsem}*{weight_awsem}*AWSEM "
-          f"+ {scale_m2}*{weight_m2}*{model2_col}")
+    if lambda_val is not None:
+        if not 0.0 <= lambda_val <= 1.0:
+            raise ValueError(f"lambda must be in [0, 1], got {lambda_val}")
+        weight_m2    = lambda_val
+        weight_awsem = 1.0 - lambda_val
+    else:
+        weight_awsem = spec["weight_awsem"]
+        weight_m2    = spec["weight_model2"]
+
+    print(f"  Blend: {blend_name}  (λ={weight_m2:.4f})")
+    print(f"    Formula: blend_ddG = {scale_awsem}×{weight_awsem:.4f}×AWSEM "
+          f"+ {scale_m2}×{weight_m2:.4f}×{model2_col}")
 
     df_awsem = pd.read_csv(awsem_csv,  dtype=_DTYPE)
     df_m2    = pd.read_csv(model2_csv, dtype=_DTYPE)

@@ -1,0 +1,241 @@
+# Blend and Disentangle  —  Version 1.0
+
+> Galpern, E. A., Soler Sanchis, X., Pugh, C., Billeci, F., Frazer, J. & Dias, M.  
+> **Blending physics-based and inverse folding models to disentangle variant effects on stability and function.**  
+> *(manuscript in preparation)*
+
+This software does two things:
+
+**1. Blend structural models for ΔΔG prediction.**  
+Combines the physics-based model AWSEM and the learned inverse-folding model PottsMPNN into a single, calibrated ΔΔG score. The blend weight λ controls the contribution of each model and can be tuned; the paper-optimal value (λ = 0.6674) was determined on 189 natural proteins from the megascale benchmark.
+
+![Pipeline](figures/fig1_scheme.png)
+
+**2. Disentangle dark energy from structural stability.**  
+Uses the blended structural score (de_fold) and ESM1v evolutionary scores (psi_evo) to compute dark energy — the portion of a mutation's evolutionary cost that is *not* explained by its effect on structural stability:
+
+```
+kbTsel  =  std(de_fold) / std(psi_evo)
+de_dark  =  kbTsel × psi_evo  −  de_fold
+```
+
+- **de_dark > 0**: mutation is more costly evolutionarily than structurally (dark energy regime)  
+- **de_dark < 0**: mutation is more costly structurally than evolutionarily
+
+---
+
+## Installation
+
+```bash
+git clone https://github.com/DiasFrazerGroup/blend_and_disentangle.git
+cd blend_and_disentangle
+conda env create -f environment.yml
+conda activate blend_and_disentangle
+pip install -e .
+python -m ipykernel install --user --name blend_and_disentangle \
+    --display-name "Blend & Disentangle"
+```
+
+> **GPU (recommended for ESM1v):** after `conda activate`, replace the default CPU-only torch:
+> ```bash
+> pip install torch --index-url https://download.pytorch.org/whl/cu118
+> ```
+> AWSEM and PottsMPNN do not require a GPU.
+
+---
+
+## Usage
+
+### Single protein — interactive notebook
+
+Open `notebooks/BlendAndDisentangle.ipynb` in VSCode and select kernel **Blend & Disentangle**.  
+Enter a UniProt ID in section 2 — the AlphaFold structure is downloaded automatically.  
+The blend weight λ is set at the top of section 3 and can be adjusted freely.
+
+Works on **Colab** and **Kaggle** too (see badge links at the top of the notebook).
+
+---
+
+### Single protein — command line
+
+```bash
+conda activate blend_and_disentangle
+
+# From a local PDB file (name defaults to PDB filename stem)
+python run.py --pdb AF-P04637-F1-model_v4.pdb
+python run.py --pdb AF-P04637-F1-model_v4.pdb --name TP53
+
+# Download AlphaFold structure automatically (tries v6, v4, v3, v2 in order)
+python run.py --uniprot P04637
+python run.py --uniprot P04637 --name TP53
+```
+
+---
+
+### Tuning λ and other parameters
+
+λ controls the blend weight on PottsMPNN (0 = pure AWSEM, 1 = pure PottsMPNN).  
+The paper-optimal value is **λ = 0.6674**, calibrated on 189 natural proteins.
+
+```bash
+# Command line
+python run.py --pdb AF-P04637-F1-model_v4.pdb --lambda 0.5
+python run.py --pdb AF-P04637-F1-model_v4.pdb --lambda 0.0   # AWSEM only
+python run.py --pdb AF-P04637-F1-model_v4.pdb --lambda 1.0   # PottsMPNN only
+
+# Notebook: change LAMBDA at the top of section 3
+LAMBDA = 0.5   # ← adjust here
+```
+
+Other blend presets (AWSEM + ESM-IF, AWSEM + ProteinMPNN, etc.) are defined in
+`blend_and_disentangle/params.py` and selectable with `--blend`:
+
+```bash
+python run.py --pdb my.pdb --blend awsem_esmif_ddg
+```
+
+---
+
+### Dataset — with AlphaFold PDB files
+
+Prepare a CSV with one row per protein:
+
+```csv
+protein_id,pdb_file,chain
+TP53,/path/to/AF-P04637-F1-model_v4.pdb,A
+KRAS,/path/to/AF-P01116-F1-model_v4.pdb,A
+```
+
+```bash
+python run.py --input_csv proteins.csv --output_dir results/
+python run.py --input_csv proteins.csv --lambda 0.5   # custom λ for all proteins
+```
+
+Each step is skipped if its output file already exists — safe to resume interrupted runs.
+
+---
+
+### Dataset — without PDB files (download from AlphaFold)
+
+Use a `uniprot_id` column instead of `pdb_file`:
+
+```csv
+protein_id,uniprot_id,chain
+TP53,P04637,A
+KRAS,P01116,A
+```
+
+```bash
+python run.py --input_csv proteins.csv --pdb_dir pdbs/
+```
+
+AlphaFold structures are downloaded to `--pdb_dir` and reused on subsequent runs.  
+The latest available model version is tried automatically (v6 → v4 → v3 → v2).
+
+---
+
+## Output format
+
+For each protein, `run.py` creates a subdirectory under `--output_dir`:
+
+```
+results/
+└── TP53/
+    ├── awsem.csv           AWSEM folding energy per mutation
+    ├── pottsmpnn.csv       PottsMPNN structural ddG per mutation
+    ├── esm1v.csv           ESM1v masked-marginal score per mutation
+    ├── blend.csv           Blended blend_ddG
+    ├── results.csv         Final output — de_fold, psi_evo, kbTsel, de_dark
+    └── results_Tsel.json   kbTsel and Tsel_K calibration constants
+```
+
+`results.csv` columns:
+
+| Column | Description |
+|---|---|
+| `position` | Residue position (1-based) |
+| `wt_aa` | Wild-type amino acid |
+| `mut_aa` | Mutant amino acid |
+| `de_fold` | Structural stability cost (kcal/mol) |
+| `psi_evo` | Evolutionary pressure cost (kcal/mol, sign-flipped ESM1v) |
+| `kbTsel` | Calibration constant: std(de_fold) / std(psi_evo) |
+| `de_dark` | Dark energy: kbTsel × psi_evo − de_fold (kcal/mol) |
+
+`results_Tsel.json` contains the per-protein `kbTsel` (kcal/mol) and `Tsel_K` (selection temperature in K).
+
+---
+
+## Benchmark
+
+Measured on a single CPU core (Intel Xeon) using human proteome AlphaFold structures (v6), 54–600 residues.  
+Benchmark protein sets are in `benchmark_data/proteins_{1,10,100}.csv`.  
+ESM1v timings are approximate and depend on GPU model and batch size.
+
+**AWSEM** — scales as O(L²), single CPU core:
+
+| Proteins | Length range | Total time | Per protein (avg) |
+|---|---|---|---|
+| 1 | 348 aa | 6 s | 6 s |
+| 10 | 54–544 aa | 47 s | 5 s |
+| 100 | 54–600 aa | ~8 min | ~5 s |
+
+**PottsMPNN** — approximately O(L), CPU (GPU gives ≈2× speedup):
+
+| Proteins | Length range | Total time (CPU) | Per protein (CPU, avg) |
+|---|---|---|---|
+| 1 | 348 aa | 1 s | 1 s |
+| 10 | 54–544 aa | 18 s | 2 s |
+| 100 | 54–600 aa | 3 min | 2 s |
+
+**ESM1v** — GPU strongly recommended; model weights ~2.5 GB (downloaded once from HuggingFace):
+
+| Length | CPU (~1 core) | GPU T4 | GPU RAM |
+|---|---|---|---|
+| 100 aa | ~8 min | ~30 s | ~3 GB |
+| 300 aa | ~25 min | ~90 s | ~3 GB |
+| 600 aa | ~50 min | ~3 min | ~4 GB |
+
+**Estimated total runtime per protein (~300–500 aa):**
+
+| Model | CPU | GPU |
+|---|---|---|
+| AWSEM | 5–12 s | same (no GPU) |
+| PottsMPNN | 1–5 s | < 1 s |
+| ESM1v | 25–45 min | 1.5–3 min |
+
+For 1 000 proteins (~400 aa) on a single machine: AWSEM ≈ 2 h, PottsMPNN ≈ 1 h, ESM1v ≈ 40 h (CPU) or 2.5 h (GPU).  
+Scale across cluster nodes by splitting `--input_csv` into parallel batches.
+
+---
+
+## References
+
+**This software:**
+
+> Galpern, E. A., Soler Sanchis, X., Pugh, C., Billeci, F., Frazer, J. & Dias, M.  
+> Blending physics-based and inverse folding models to disentangle variant effects on stability and function.  
+> *(manuscript in preparation)*
+
+**Dark energy framework:**
+
+> Galpern, E. A. *et al.*  
+> *(2025 PNAS — please add full citation and DOI)*  
+> *Proc. Natl. Acad. Sci. USA* (2025).
+
+**AWSEM / Frustratometer:**
+
+> Bueno, C., Jaafari, H., Galpern, E. A., Ferreiro, D. U. & Wolynes, P. G.  
+> Python Frustratometer. GitHub.  
+> https://github.com/HanaJaafari/Frustratometer/tree/galpern2025 (Accessed 8 January 2026).
+
+**PottsMPNN:**
+
+> Birnbaum, F. & Keating, A. E.  
+> Beyond native sequence recovery: Improved modeling of the sequence–energy landscape of protein structures.  
+> *(please add journal and DOI)*
+
+**ESM1v:**
+
+> Meier, J. *et al.*  
+> Language models enable zero-shot prediction of the effects of mutations on protein function.  
+> *Adv. Neural Inf. Process. Syst.* **35**, 29287–29303 (2021).
