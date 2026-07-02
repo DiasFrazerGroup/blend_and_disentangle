@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
 """
-Compute dark energy: disentangle structural stability from evolutionary pressure.
+Compute dark energy: disentangle folding energy from evolutionary energy.
 
 Theory (Galpern et al., manuscript in preparation):
-  de_fold  = structural stability cost (from blended structure models)
-  psi_evo  = evolutionary pressure cost (from ESM1v, sign-flipped)
+  de_fold  = folding energy change (from blended structure models)
+  psi_evo  = evolutionary score (from ESM1v, sign-flipped)
 
-  kbTsel = std(de_fold) / std(psi_evo)   [in kcal/mol units]
-  Tsel   = kbTsel / kb                    [selection temperature, K]
-  de_dark = kbTsel * psi_evo - de_fold
+  kbTsel              = std(de_fold) / std(psi_evo)   [calibration constant]
+  Tsel                = kbTsel / kb                    [selection temperature, K]
+  evolutionary energy = kbTsel * psi_evo                [evolutionary energy change]
+  de_dark             = kbTsel * psi_evo - de_fold      [dark energy change]
 
 Interpretation:
-  de_dark > 0: mutation is more costly evolutionarily than structurally
-               (dark energy regime — evolutionary pressure beyond folding)
-  de_dark < 0: mutation is more costly structurally than evolutionarily
+  de_dark > 0: evolutionary energy exceeds folding energy (dark energy regime)
+  de_dark < 0: folding energy exceeds evolutionary energy
 
 Output CSV columns: position, wt_aa, mut_aa, de_fold, psi_evo, kbTsel, de_dark
 Output JSON:        kbTsel, Tsel_K, std_de_fold, std_psi_evo, n_mutations
@@ -44,9 +44,8 @@ def compute_dark_energy(blend_csv, esm1v_csv, output_csv,
         output_csv:    Output CSV path.
         scale_de_fold: Scale applied to blend_ddG to produce de_fold
                        (default DE_FOLD_SCALE=0.9777 = avg std(Exp_ddG), megascale n=189).
-        scale_psi_evo: Scale applied to ESM1v column (default -1.0, flips sign so
-                       higher ESM1v score → lower evolutionary cost → more favoured).
-        de_fold_col:   Column name for structural energy in blend CSV (default: blend_ddG).
+        scale_psi_evo: Scale applied to ESM1v column (default -1.0, sign flip for psi_evo).
+        de_fold_col:   Column name for folding energy in blend CSV (default: blend_ddG).
         esm1v_col:     Column name for evolutionary score in ESM1v CSV.
 
     Returns:

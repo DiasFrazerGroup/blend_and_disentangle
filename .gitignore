@@ -1,4 +1,16 @@
-# ── Notebook outputs ──────────────────────────────────────────────────────────
+# ── Publication data (large CSVs; generate with scripts/export_tables/) ────────
+data/megascale/
+data/human_subset/reference_dark_energy.csv
+data/mcsa/
+data/cancer/predictions.csv
+data/cancer/observed_variants.csv
+data/human_gof_lof/predictions.csv
+data/human_gof_lof/annotated_variants.csv
+
+# ── Notebook figure outputs ───────────────────────────────────────────────────
+notebooks/outputs/
+notebooks/pdbs/
+
 notebooks/*.pdb
 notebooks/*.csv
 notebooks/*.fasta

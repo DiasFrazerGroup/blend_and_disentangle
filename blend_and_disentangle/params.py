@@ -14,10 +14,13 @@ BLEND FORMULA
 
 DARK ENERGY
 -----------
-  psi_evo  = PSI_EVO_SCALE * ESM1v_masked      (sign flip)
-  kbTsel   = std(de_fold) / std(psi_evo)
-  Tsel     = kbTsel / KB
-  de_dark  = kbTsel * psi_evo - de_fold
+  de_fold  = folding energy change (from blended structure models)
+  psi_evo  = PSI_EVO_SCALE * ESM1v_masked   # evolutionary score (sign flip)
+
+  kbTsel              = std(de_fold) / std(psi_evo)
+  Tsel                = kbTsel / KB
+  evolutionary energy = kbTsel * psi_evo    # evolutionary energy change
+  de_dark             = kbTsel * psi_evo - de_fold   # dark energy change
 """
 
 # ─────────────────────────────────────────────────────────────────────────────

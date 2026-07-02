@@ -2,7 +2,7 @@
 """
 ESM1v scoring for a single protein sequence.
 
-Computes per-mutation evolutionary pressure scores using masked marginal
+Computes per-mutation evolutionary scores (psi_evo) using masked marginal
 log-likelihoods from ESM1v (facebook/esm1v_t33_650M_UR90S_1).
 
 Score formula (masked marginals):

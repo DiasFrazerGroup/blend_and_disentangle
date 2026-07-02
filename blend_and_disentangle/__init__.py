@@ -1,6 +1,6 @@
 """
 blend_and_disentangle — Blend physics-based and inverse-folding models to
-predict ΔΔG; disentangle structural stability from evolutionary pressure.
+predict ΔΔG; disentangle folding energy from evolutionary energy.
 
 Modules:
     awsem        — AWSEM scoring from PDB structure (frustratometer)

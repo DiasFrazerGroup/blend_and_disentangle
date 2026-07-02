@@ -11,16 +11,26 @@ Combines the physics-based model AWSEM and the learned inverse-folding model Pot
 
 ![Pipeline](figures/fig1_scheme.png)
 
-**2. Disentangle dark energy from structural stability.**  
-Uses the blended structural score (de_fold) and ESM1v evolutionary scores (psi_evo) to compute dark energy — the portion of a mutation's evolutionary cost that is *not* explained by its effect on structural stability:
+**2. Disentangle dark energy from folding energy.**  
+Combines the folding energy change (**de_fold**) with the evolutionary score (**psi_evo** from ESM1v) to separate evolutionary and dark energy components:
 
 ```
-kbTsel  =  std(de_fold) / std(psi_evo)
-de_dark  =  kbTsel × psi_evo  −  de_fold
+kbTsel              =  std(de_fold) / std(psi_evo)     # calibration constant
+evolutionary energy =  kbTsel × psi_evo               # evolutionary energy change
+de_dark             =  kbTsel × psi_evo  −  de_fold   # dark energy change
 ```
 
-- **de_dark > 0**: mutation is more costly evolutionarily than structurally (dark energy regime)  
-- **de_dark < 0**: mutation is more costly structurally than evolutionarily
+**Terminology**
+
+| Symbol | Meaning |
+|--------|---------|
+| `de_fold` | folding energy change |
+| `psi_evo` | evolutionary score |
+| `kbTsel × psi_evo` | evolutionary energy change |
+| `de_dark` | dark energy change |
+
+- **de_dark > 0**: evolutionary energy exceeds folding energy (dark energy regime)  
+- **de_dark < 0**: folding energy exceeds evolutionary energy
 
 ---
 
@@ -51,6 +61,8 @@ python -m ipykernel install --user --name blend_and_disentangle \
 Open `notebooks/BlendAndDisentangle.ipynb` in VSCode and select kernel **Blend & Disentangle**.  
 Enter a UniProt ID in section 2 — the AlphaFold structure is downloaded automatically.  
 The blend weight λ is set at the top of section 3 and can be adjusted freely.
+
+To browse **pre-computed** results (no model runs), use `notebooks/ExploreHumanGene.ipynb` — search genes from the human reference subset, cancer genes, and human GoF/LoF proteins (e.g. `BCL2`, `TP53`, `KCNJ2`).
 
 Works on **Colab** and **Kaggle** too (see badge links at the top of the notebook).
 
@@ -158,10 +170,10 @@ results/
 | `position` | Residue position (1-based) |
 | `wt_aa` | Wild-type amino acid |
 | `mut_aa` | Mutant amino acid |
-| `de_fold` | Structural stability cost (kcal/mol) |
-| `psi_evo` | Evolutionary pressure cost (kcal/mol, sign-flipped ESM1v) |
+| `de_fold` | Folding energy change (kcal/mol) |
+| `psi_evo` | Evolutionary score (sign-flipped ESM1v) |
 | `kbTsel` | Calibration constant: std(de_fold) / std(psi_evo) |
-| `de_dark` | Dark energy: kbTsel × psi_evo − de_fold (kcal/mol) |
+| `de_dark` | Dark energy change: kbTsel × psi_evo − de_fold (kcal/mol) |
 
 `results_Tsel.json` contains the per-protein `kbTsel` (kcal/mol) and `Tsel_K` (selection temperature in K).
 
@@ -207,6 +219,30 @@ ESM1v timings are approximate and depend on GPU model and batch size.
 
 For 1 000 proteins (~400 aa) on a single machine: AWSEM ≈ 2 h, PottsMPNN ≈ 1 h, ESM1v ≈ 40 h (CPU) or 2.5 h (GPU).  
 Scale across cluster nodes by splitting `--input_csv` into parallel batches.
+
+---
+
+## Publication figures & data
+
+Processed tables and reproduction notebooks for paper figures live in this repo:
+
+| Notebook | Dataset | Figures |
+|----------|---------|---------|
+| `notebooks/megascale_figures.ipynb` | megascale | Fig1, Fig2A–B |
+| `notebooks/mcsa_figures.ipynb` | M-CSA enzymes | Fig2C–E |
+| `notebooks/cancer_figures.ipynb` | cancer genes | Fig3 |
+| `notebooks/human_gof_lof_figures.ipynb` | human GoF/LoF | Fig4 |
+| `notebooks/ExploreHumanGene.ipynb` | human_subset ∪ cancer ∪ human_gof_lof | heatmaps + Mol* by gene name |
+
+**Data** is stored under `data/` (gitignored; generate locally, upload to Zenodo later):
+
+```bash
+# from the parent project root (where megascale/, CSA/, etc. live)
+python blend_and_disentangle/scripts/export_tables/run_all.py
+```
+
+See `data/README.md` for table schemas. Plotting logic is in `plotting/`; notebooks call
+these modules and save standalone panels to `notebooks/outputs/`.
 
 ---
 
