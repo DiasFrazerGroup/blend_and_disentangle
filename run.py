@@ -2,8 +2,9 @@
 """
 run.py — Blend and Disentangle pipeline for a single protein or small dataset.
 
-Computes dark energy (de_dark) for all single amino acid substitutions of a
-protein, using AWSEM + PottsMPNN (structural) and ESM1v (evolutionary).
+Blend AWSEM and IF models to predict folding energy changes (ΔΔG).
+Computes dark energy for all single amino acid substitutions of a
+protein, using AWSEM-PottsMPNN blend and ESM1v.
 
 Activate the unified environment first:
     conda activate blend_and_disentangle

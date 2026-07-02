@@ -20,7 +20,7 @@ import pandas as pd
 
 _AA = list("ACDEFGHIKLMNPQRSTVWY")
 
-# Default model config matching Galpern et al. 2025
+# Default model config matching Galpern et al. (manuscript in preparation)
 _MODEL_CONFIG = {
     "vocab":      21,
     "hidden_dim": 128,

@@ -2,7 +2,8 @@
 Validated numerical parameters for the Blend and Disentangle pipeline.
 
 All values are derived from the megascale benchmark (natural proteins scope,
-n=189, Pearson correlation optimization) as reported in Galpern et al. 2025.
+n=189, Pearson correlation optimization) as reported in Galpern et al.
+(manuscript in preparation).
 
 BLEND FORMULA
 -------------

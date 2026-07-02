@@ -94,6 +94,8 @@ Other blend presets (AWSEM + ESM-IF, AWSEM + ProteinMPNN, etc.) are defined in
 python run.py --pdb my.pdb --blend awsem_esmif_ddg
 ```
 
+> **Note:** Alternative blend presets are not usable in version 1.0. Only `awsem_pottsMPNN` is fully supported.
+
 ---
 
 ### Dataset — with AlphaFold PDB files

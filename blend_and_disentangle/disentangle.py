@@ -2,7 +2,7 @@
 """
 Compute dark energy: disentangle structural stability from evolutionary pressure.
 
-Theory (Galpern et al. 2025):
+Theory (Galpern et al., manuscript in preparation):
   de_fold  = structural stability cost (from blended structure models)
   psi_evo  = evolutionary pressure cost (from ESM1v, sign-flipped)
 
