@@ -11,6 +11,7 @@ import pandas as pd
 SCRIPT_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPT_DIR))
 from _paths import DATA_ROOT, HUMAN_GOF_LOF_DIR  # noqa: E402
+from _variant_cols import ensure_variant_columns, order_columns  # noqa: E402
 
 OUT_DIR = DATA_ROOT / "human_gof_lof"
 FIGURE_SOURCE = HUMAN_GOF_LOF_DIR / "out" / "variants_with_de_scores.csv"
@@ -20,10 +21,10 @@ DE_DIR = HUMAN_GOF_LOF_DIR / "dark_energy"
 PREDICTION_COLS = [
     "gene_name",
     "uniprot",
-    "variant",
     "position",
     "wt_aa",
     "mut_aa",
+    "variant",
     "de_fold",
     "de_dark",
     "variant_mechanism_label",
@@ -32,10 +33,10 @@ PREDICTION_COLS = [
 ANNOTATED_LEADING = [
     "gene_name",
     "uniprot",
-    "variant",
     "position",
     "wt_aa",
     "mut_aa",
+    "variant",
     "de_fold",
     "de_dark",
     "variant_mechanism_label",
@@ -90,8 +91,9 @@ def export_predictions() -> None:
 
     out = pd.concat(parts, ignore_index=True)
     out = out.merge(annotations, on=["gene_name", "uniprot", "variant"], how="left")
+    out = ensure_variant_columns(out)
     out = out[PREDICTION_COLS]
-    out = out.sort_values(["gene_name", "variant"]).reset_index(drop=True)
+    out = out.sort_values(["gene_name", "position", "mut_aa"]).reset_index(drop=True)
     path = OUT_DIR / "predictions.csv"
     out.to_csv(path, index=False)
     n_ann = out["variant_mechanism_label"].notna().sum()
@@ -114,9 +116,10 @@ def export_annotated() -> None:
         df = df.rename(columns={"Variant_mechanism_label": "variant_mechanism_label"})
     if "Gene_mechanism_label" not in df.columns:
         df["Gene_mechanism_label"] = pd.NA
+    df = ensure_variant_columns(df)
     leading = [c for c in ANNOTATED_LEADING if c in df.columns]
     rest = [c for c in df.columns if c not in leading]
-    df = df[leading + rest]
+    df = order_columns(df, leading + rest)
     path = OUT_DIR / "annotated_variants.csv"
     df.to_csv(path, index=False)
     print(f"  {len(df):,} annotated variants → {path}")

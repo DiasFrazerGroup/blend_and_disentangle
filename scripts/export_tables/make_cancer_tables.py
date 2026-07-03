@@ -14,6 +14,7 @@ import pandas as pd
 SCRIPT_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPT_DIR))
 from _paths import CANCER_DIR, DATA_ROOT  # noqa: E402
+from _variant_cols import ensure_variant_columns, order_columns  # noqa: E402
 
 OUT_DIR = DATA_ROOT / "cancer"
 EZE_DATA = CANCER_DIR / "data"
@@ -27,10 +28,10 @@ OBS_MUT_DIR = Path("/users/diasfrazer/xsoler/projects/cancer/data/OncodriEVE_dat
 PREDICTION_COLS = [
     "gene_name",
     "uniprot",
-    "variant",
     "position",
     "wt_aa",
     "mut_aa",
+    "variant",
     "de_fold",
     "de_dark",
 ]
@@ -38,6 +39,9 @@ PREDICTION_COLS = [
 OBSERVED_COLS = [
     "gene_name",
     "gene_type",
+    "position",
+    "wt_aa",
+    "mut_aa",
     "variant",
     "de_fold",
     "de_dark",
@@ -66,8 +70,9 @@ def export_predictions() -> None:
         parts.append(df)
 
     out = pd.concat(parts, ignore_index=True)
+    out = ensure_variant_columns(out)
     out = out[PREDICTION_COLS]
-    out = out.sort_values(["gene_name", "variant"]).reset_index(drop=True)
+    out = out.sort_values(["gene_name", "position", "mut_aa"]).reset_index(drop=True)
     path = OUT_DIR / "predictions.csv"
     out.to_csv(path, index=False)
     print(f"  {len(out):,} variants → {path}")
@@ -111,6 +116,11 @@ def export_observed(min_obs: int = 5) -> None:
         if OBSERVED_LEGACY.is_file():
             df = pd.read_csv(OBSERVED_LEGACY)
             df.insert(0, "gene_name", pd.NA)
+            if "variant" not in df.columns and "aachange" in df.columns:
+                df = df.rename(columns={"aachange": "variant"})
+            df = ensure_variant_columns(df)
+            keep = [c for c in OBSERVED_COLS if c in df.columns]
+            df = order_columns(df, keep)
             path = OUT_DIR / "observed_variants.csv"
             df.to_csv(path, index=False)
             print(f"  {len(df):,} observed variants (no gene_name; external paths missing) → {path}")
@@ -174,6 +184,9 @@ def export_observed(min_obs: int = 5) -> None:
                 rows.append({
                     "gene_name": gene,
                     "gene_type": gene_type,
+                    "position": int(vrow["position"]),
+                    "wt_aa": str(vrow["ref_aa"]),
+                    "mut_aa": str(vrow["alt_aa"]),
                     "variant": vrow["variant"],
                     "de_fold": float(vrow["de_fold"]),
                     "de_dark": float(vrow["de_dark"]),
@@ -184,7 +197,8 @@ def export_observed(min_obs: int = 5) -> None:
         return
 
     out = pd.DataFrame(rows).drop_duplicates(subset=["gene_name", "variant"])
-    out = out[OBSERVED_COLS].sort_values(["gene_name", "variant"]).reset_index(drop=True)
+    out = ensure_variant_columns(out)
+    out = out[OBSERVED_COLS].sort_values(["gene_name", "position", "mut_aa"]).reset_index(drop=True)
     path = OUT_DIR / "observed_variants.csv"
     out.to_csv(path, index=False)
     print(f"  {len(out):,} observed variants → {path}")

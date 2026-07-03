@@ -22,6 +22,7 @@ import pandas as pd
 SCRIPT_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPT_DIR))
 from _paths import DATA_ROOT, MEGASCALE_DIR, PROJECT_ROOT  # noqa: E402
+from _variant_cols import add_wt_aa_to_site_table, ensure_variant_columns, order_columns  # noqa: E402
 
 OUT_DIR = DATA_ROOT / "megascale"
 MEG_SCRIPT = MEGASCALE_DIR / "workflows" / "final_plots" / "figure1.py"
@@ -30,10 +31,10 @@ DE_FOLD_SCALE = 0.9777
 MODEL_COLS = ["AWSEM", "PottsMPNN", "ProteinMPNN", "ESMif"]
 PREDICTION_COLS = [
     "protein_id",
-    "variant",
     "position",
     "wt_aa",
     "mut_aa",
+    "variant",
     "background",
     "exp_ddG",
     *MODEL_COLS,
@@ -120,8 +121,9 @@ def build_predictions_table(meg) -> pd.DataFrame:
             merged = merged.drop(columns=["exp_ddG_de"])
 
     out_cols = [c for c in PREDICTION_COLS if c in merged.columns]
-    out = merged[out_cols].sort_values(["protein_id", "variant"]).reset_index(drop=True)
-    return out
+    out = merged[out_cols].sort_values(["protein_id", "position", "mut_aa"]).reset_index(drop=True)
+    out = ensure_variant_columns(out)
+    return order_columns(out, PREDICTION_COLS)
 
 
 def build_site_table(meg, predictions: pd.DataFrame) -> pd.DataFrame:
@@ -135,7 +137,7 @@ def build_site_table(meg, predictions: pd.DataFrame) -> pd.DataFrame:
     )
     aa_freq = meg.load_aa_freq()
     sites = meg.build_site_table(merged, natural_pids, MODEL_COLS, aa_freq)
-    return sites
+    return add_wt_aa_to_site_table(sites, predictions)
 
 
 def main() -> None:

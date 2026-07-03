@@ -30,9 +30,20 @@ All energies are in **kcal/mol**. Variant IDs use the format `H77Y`
 
 ## Column conventions
 
-**First column:**
+**Identifier columns** (first column):
 - `gene_name` — human subset, cancer, human GoF/LoF (HGNC symbols)
 - `protein_id` — megascale, M-CSA enzymes
+
+**Variant numbering** (all mutation-level tables):
+- `position` — residue number (1-based, domain-local)
+- `wt_aa` — wild-type amino acid (one letter)
+- `mut_aa` — mutant amino acid (one letter)
+- `variant` — compact ID: `wt_aa` + `position` + `mut_aa` (e.g. `H77Y`)
+
+**Site-level tables** (`site_table.csv`, `site_scores.csv`) include `position` and `wt_aa`
+(per-residue; no `mut_aa`).
+
+**Column order:** ID column(s) → `position`, `wt_aa`, `mut_aa` → `variant` (if present) → scores / annotations.
 
 **Experimental / observed values** are included as extra columns on the same row
 as model predictions (empty/NaN where not measured):

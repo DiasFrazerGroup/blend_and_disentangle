@@ -12,6 +12,7 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPT_DIR))
 from _gene_map import add_gene_name_column  # noqa: E402
 from _paths import DATA_ROOT, HUMAN_SUBSET_DIR  # noqa: E402
+from _variant_cols import ensure_variant_columns, order_columns  # noqa: E402
 
 OUT_DIR = DATA_ROOT / "human_subset"
 SRC_CSV = HUMAN_SUBSET_DIR / "out" / "combine" / "all_dark_energy.csv"
@@ -20,10 +21,10 @@ MODEL_STD_SUMMARY = HUMAN_SUBSET_DIR / "out" / "model_scale" / "model_std_summar
 REFERENCE_COLS = [
     "gene_name",
     "uniprot",
-    "variant",
     "position",
     "wt_aa",
     "mut_aa",
+    "variant",
     "blend_ddG",
     "de_fold",
     "de_dark",
@@ -40,7 +41,9 @@ def export_reference() -> None:
     out = df.rename(columns={"protein_id": "uniprot"})
     out = add_gene_name_column(out, uniprot_col="uniprot", use_uniprot_api=True)
     keep = [c for c in REFERENCE_COLS if c in out.columns]
-    out = out[keep].sort_values(["gene_name", "variant"]).reset_index(drop=True)
+    out = out[keep].sort_values(["gene_name", "position", "mut_aa"]).reset_index(drop=True)
+    out = ensure_variant_columns(out)
+    out = order_columns(out, REFERENCE_COLS)
     path = OUT_DIR / "reference_dark_energy.csv"
     out.to_csv(path, index=False)
 

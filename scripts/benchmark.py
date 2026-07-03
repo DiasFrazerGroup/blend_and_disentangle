@@ -45,23 +45,30 @@ DEFAULT_PROTEINS = [
     ("P06400", "RB1"),      # Retinoblastoma    ~928 aa
 ]
 
-ALPHAFOLD_URL = "https://alphafold.ebi.ac.uk/files/AF-{uid}-F1-model_v4.pdb"
-
-
 def _rss_mb():
     return psutil.Process().memory_info().rss / 1e6
 
 
-def download_alphafold(uniprot_id, out_dir):
-    pdb_path = os.path.join(out_dir, f"AF-{uniprot_id}-F1-model_v4.pdb")
-    if not os.path.exists(pdb_path):
-        url = ALPHAFOLD_URL.format(uid=uniprot_id)
+def download_alphafold(uniprot_id, out_dir, fragment=1):
+    """Download AlphaFold PDB, trying model versions 6, 4, 3, 2 (newest first)."""
+    for version in (6, 4, 3, 2):
+        fname = f"AF-{uniprot_id}-F{fragment}-model_v{version}.pdb"
+        pdb_path = os.path.join(out_dir, fname)
+        if os.path.exists(pdb_path):
+            return pdb_path
+    for version in (6, 4, 3, 2):
+        fname = f"AF-{uniprot_id}-F{fragment}-model_v{version}.pdb"
+        pdb_path = os.path.join(out_dir, fname)
+        url = f"https://alphafold.ebi.ac.uk/files/{fname}"
         print(f"  Downloading {url} ...", flush=True)
         r = requests.get(url, timeout=60)
-        r.raise_for_status()
-        with open(pdb_path, "w") as fh:
-            fh.write(r.text)
-    return pdb_path
+        if r.status_code == 200:
+            with open(pdb_path, "w") as fh:
+                fh.write(r.text)
+            return pdb_path
+    raise ValueError(
+        f"AlphaFold structure not found for {uniprot_id} (tried versions 6, 4, 3, 2)."
+    )
 
 
 def run_timed(label, fn):

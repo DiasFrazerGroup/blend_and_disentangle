@@ -10,6 +10,7 @@ from pathlib import Path
 SCRIPT_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPT_DIR))
 from _paths import CSA_DIR, DATA_ROOT  # noqa: E402
+from _variant_cols import order_columns  # noqa: E402
 
 OUT_DIR = DATA_ROOT / "mcsa"
 SITE_SCORES = CSA_DIR / "out" / "site_analysis" / "site_scores_annotated.csv"
@@ -39,6 +40,7 @@ def main() -> None:
     primary["is_active_site"] = primary["functional_literature"].notna() & (
         primary["functional_literature"].astype(str).str.len() > 0
     )
+    primary = order_columns(primary, [*PRIMARY_COLS, "is_active_site"])
     out_primary = OUT_DIR / "site_scores.csv"
     primary.to_csv(out_primary, index=False)
     print(f"  {len(primary):,} sites → {out_primary}")
