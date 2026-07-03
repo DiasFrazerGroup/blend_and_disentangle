@@ -14,6 +14,7 @@ dependencies:
   - pydantic>=2
   - numba
   - pyparsing<=3.1.1
+  - seaborn
   - pip
   - pip:
     # PyTorch — CPU version installed by default.
@@ -24,4 +25,5 @@ dependencies:
     - accelerate
     - omegaconf
     - prody
+    - py3Dmol
     - "frustratometer @ git+https://github.com/HanaJaafari/Frustratometer@galpern2025"
