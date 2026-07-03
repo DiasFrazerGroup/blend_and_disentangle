@@ -79,25 +79,74 @@ def plot_blend_pearson(
     )
 
 
+def _percentile_grid(step: int = 5) -> np.ndarray:
+    pts = list(range(0, 96, max(1, step))) + list(range(96, 100))
+    return np.unique(np.array(sorted(set(pts)), dtype=int))
+
+
+def _sem(vals: list[float]) -> float:
+    a = np.asarray(vals, dtype=float)
+    a = a[np.isfinite(a)]
+    if len(a) < 2:
+        return float("nan")
+    return float(np.std(a, ddof=1) / np.sqrt(len(a)))
+
+
 def _sweep_rmse(sites: pd.DataFrame, model_names: list[str], step: int = 5) -> pd.DataFrame:
-    percentiles = list(range(0, 100, step)) + [96, 97, 98, 99]
+    """RMSE per protein for sites above each de_dark percentile; mean ± SEM across proteins."""
+    dd = sites["de_dark_site"].to_numpy(float)
+    exp = sites["exp_site"].to_numpy(float)
+    pid = sites["protein_id"].astype(str).to_numpy()
     rows = []
-    for pct in percentiles:
-        thr = np.percentile(sites["de_dark_site"].dropna(), pct)
-        tail = sites[sites["de_dark_site"] >= thr]
-        row = {
-            "percentile_cutoff": pct,
-            "de_dark_site_threshold_kcal_mol": thr,
-            "n_sites": len(tail),
-        }
+    for p in _percentile_grid(step):
+        if p <= 0:
+            mask = np.isfinite(dd)
+            thr = float("nan")
+        else:
+            thr = float(np.quantile(dd[np.isfinite(dd)], p / 100.0))
+            mask = dd >= thr
+        row = {"percentile_cutoff": int(p), "de_dark_site_threshold_kcal_mol": thr}
         for m in model_names:
             col = f"{m}_site"
-            if col not in tail.columns:
-                continue
-            err = tail[f"{m}_site"] - tail["exp_site"]
-            row[f"mean_rmse_{m}"] = np.sqrt((err ** 2).mean())
+            pred = sites[col].to_numpy(float) if col in sites.columns else None
+            rmses = []
+            for prot in np.unique(pid[mask]):
+                sel = mask & (pid == prot)
+                if pred is None:
+                    continue
+                ok = np.isfinite(exp[sel]) & np.isfinite(pred[sel])
+                if not np.any(ok):
+                    continue
+                rmses.append(float(np.sqrt(np.mean((pred[sel][ok] - exp[sel][ok]) ** 2))))
+            row[f"mean_rmse_{m}"] = float(np.mean(rmses)) if rmses else float("nan")
+            row[f"sem_rmse_{m}"] = _sem(rmses)
         rows.append(row)
     return pd.DataFrame(rows)
+
+
+def _add_blend_columns(
+    sites: pd.DataFrame, calibration: pd.DataFrame, partners: list[str]
+) -> pd.DataFrame:
+    """Overwrite each {partner}_site column with the per-protein AWSEM blend:
+
+    (1 - λ) * AWSEM_site + λ * partner_site, with λ = the protein's calibrated
+    best_lambda (model_1=AWSEM, metric=pearson) — falling back to the mean
+    best_lambda across proteins when a protein has no calibration row.
+    """
+    sites = sites.copy()
+    cal = calibration[(calibration["model_1"] == "AWSEM") & (calibration["metric"] == "pearson")]
+    awsem = sites["AWSEM_site"].to_numpy(float)
+    for partner in partners:
+        pcol = f"{partner}_site"
+        if pcol not in sites.columns:
+            continue
+        partner_cal = cal[cal["model_2"] == partner]
+        lam_lookup = partner_cal.set_index("protein_id")["best_lambda"].to_dict()
+        mean_lam = float(partner_cal["best_lambda"].mean()) if lam_lookup else 0.5
+        lams = sites["protein_id"].astype(str).map(lambda pid: lam_lookup.get(pid, mean_lam)).to_numpy(float)
+        part = sites[pcol].to_numpy(float)
+        sites[pcol] = (1.0 - lams) * awsem + lams * part
+    return sites
 
 
 def plot_rmse_panel(
@@ -108,25 +157,65 @@ def plot_rmse_panel(
     blend: bool = False,
     calibration: pd.DataFrame | None = None,
 ) -> None:
-    """RMSE vs dark-energy percentile (Fig2A pure, Fig2B blend)."""
-    rmse_df = _sweep_rmse(sites, model_names)
+    """RMSE vs dark-energy percentile.
+
+    Fig2A (blend=False): each pure model plotted individually.
+    Fig2B (blend=True): AWSEM blended with each other model, per-protein
+    optimal λ from `calibration` — AWSEM itself is not plotted since every
+    blend curve already includes it as the fixed base.
+    """
+    if blend:
+        if calibration is None:
+            raise ValueError("calibration is required when blend=True")
+        partners = [m for m in model_names if m != "AWSEM"]
+        sites = _add_blend_columns(sites, calibration, partners)
+        curve_names = partners
+    else:
+        curve_names = model_names
+
+    rmse_df = _sweep_rmse(sites, curve_names)
+    # pct=100 (tail=0) is dropped: undefined on a log axis
+    rmse_df = rmse_df[rmse_df["percentile_cutoff"] < 100].copy()
     pct = rmse_df["percentile_cutoff"].to_numpy()
     thr = rmse_df["de_dark_site_threshold_kcal_mol"].to_numpy()
-    tail = 100 - pct
+    tail = 100.0 - pct  # fraction of sites retained (x-axis)
+    n_prot = sites["protein_id"].nunique()
 
-    for m in model_names:
-        col = f"mean_rmse_{m}"
-        if col not in rmse_df.columns:
+    for m in curve_names:
+        mcol = f"mean_rmse_{m}"
+        scol = f"sem_rmse_{m}"
+        if mcol not in rmse_df.columns:
             continue
-        y = rmse_df[col].to_numpy()
-        mask = np.isfinite(y) & (tail > 0)
+        y = rmse_df[mcol].to_numpy(float)
+        sem = rmse_df[scol].to_numpy(float)
+        valid = np.isfinite(y)
         color = MODEL_COLORS.get(m, "gray")
-        ax.plot(thr[mask], y[mask], color=color, lw=1.2, label=m)
+        label = f"AWSEM+{m}" if blend else m
+        ax.plot(tail[valid], y[valid], color=color, lw=1.2, label=label, zorder=3)
+        sem_lo = np.where(np.isfinite(sem), y - sem, np.nan)
+        sem_hi = np.where(np.isfinite(sem), y + sem, np.nan)
+        ax.fill_between(tail[valid], sem_lo[valid], sem_hi[valid], color=color, alpha=0.12, zorder=2)
 
     ax.set_xscale("log")
+    tail_vals = np.sort(tail)
+    ax.set_xlim(tail_vals.max() * 1.3, max(tail_vals.min() * 0.8, 0.5))
+    tick_tail = np.array([1, 2, 5, 10, 20, 50, 100])
+    tick_tail = tick_tail[(tick_tail >= tail.min() * 0.9) & (tick_tail <= tail.max() * 1.1)]
+    ax.set_xticks(tick_tail)
+    ax.get_xaxis().set_minor_formatter(plt.NullFormatter())
+    tick_pcts = 100.0 - tick_tail
+    tick_thrs = [thr[np.argmin(np.abs(pct - p))] if len(pct) else float("nan") for p in tick_pcts]
+    ax.set_xticklabels(
+        [f"{int(t)}%\n{'' if not np.isfinite(th) else f'{th:.1f}'}" for t, th in zip(tick_tail, tick_thrs)]
+    )
+    # Matches the label used in the final assembled Fig2A/B (make_AB_panels overrides
+    # the more verbose default label from figure1.py's standalone _rmse_panel).
+    ax.set_xlabel(r"Dark Energy percentiles [kcal mol$^{-1}$]", fontsize=FONT_SIZE_LABEL)
+    ax.set_ylabel(r"RMSE (kcal mol$^{-1}$, mean ± SEM)")
     ax.set_title(title, fontsize=FONT_SIZE_LABEL)
-    ax.set_xlabel(r"Dark energy threshold [kcal mol$^{-1}$]")
-    ax.set_ylabel("Site RMSE [kcal mol$^{-1}$]")
+    ax.grid(True, linewidth=0.3, alpha=0.4, which="both")
+    ax.text(0.97, 0.96, f"n = {n_prot} proteins", transform=ax.transAxes,
+            ha="right", va="top", fontsize=FONT_SIZE_LEGEND, color="0.35")
     ax.legend(fontsize=FONT_SIZE_LEGEND, loc="upper left")
 
 
@@ -151,10 +240,17 @@ def make_rmse_panels(
     calibration: pd.DataFrame,
     out_dir: Path,
 ) -> None:
-    """Fig2A (pure) and Fig2B (blend placeholder — pure models shown)."""
+    """Fig2A (pure models) + Fig2B (AWSEM blends), side by side sharing the y-axis
+    (Row 0 of the assembled Fig2)."""
     apply_style()
-    for stem, title in (("rmse_pure", "Pure models"), ("rmse_blend", "Blend models")):
-        fig, ax = plt.subplots(figsize=(3.5, 3.4))
-        plot_rmse_panel(ax, sites, MODEL_COLS, title, blend=(stem == "rmse_blend"))
-        save_figure(fig, out_dir / stem)
-        plt.close(fig)
+    fig, axes = plt.subplots(1, 2, figsize=(7.0, 3.4), sharey=True)
+    for ax, stem, title in zip(axes, ("rmse_pure", "rmse_blend"), ("Pure models", "Blend models")):
+        is_blend = stem == "rmse_blend"
+        plot_rmse_panel(
+            ax, sites, MODEL_COLS, title, blend=is_blend,
+            calibration=calibration if is_blend else None,
+        )
+    axes[1].set_ylabel("")
+    fig.tight_layout()
+    save_figure(fig, out_dir / "rmse_panels")
+    plt.close(fig)

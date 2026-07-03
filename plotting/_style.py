@@ -39,8 +39,17 @@ def apply_style() -> None:
 
 
 def save_figure(fig, path_stem) -> None:
-    """Save PNG and PDF to path_stem (no extension)."""
+    """Save PNG and PDF to path_stem (no extension) and display inline.
+
+    Callers close the figure right after calling this (to avoid leaking
+    figures across a batch of panels), so the figure must be displayed here
+    — otherwise notebooks show no plot output at all.
+    """
     from pathlib import Path
+
+    from IPython.display import display
+
+    display(fig)
 
     stem = Path(path_stem)
     stem.parent.mkdir(parents=True, exist_ok=True)
