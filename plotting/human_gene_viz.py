@@ -1,12 +1,7 @@
-"""Visualise pre-computed human proteome dark-energy results (heatmaps + Mol*)."""
+"""Visualise pre-computed human proteome dark-energy results (heatmaps + 3D structures)."""
 
 from __future__ import annotations
 
-import base64
-import json
-import os
-import tempfile
-import webbrowser
 from pathlib import Path
 
 import matplotlib.colors as mcolors
@@ -187,18 +182,20 @@ def plot_heatmap(
     score_col: str,
     title: str,
     gene_label: str,
+    label: str | None = None,
     vmax: float = 4.0,
     cmap: str = "RdBu_r",
     figsize: tuple[float, float] = (16, 4),
 ) -> None:
     """Mutation × position heatmap (same style as BlendAndDisentangle.ipynb)."""
+    label = label if label is not None else score_col
     pivot = df.pivot_table(index="mut_aa", columns="position", values=score_col, aggfunc="mean")
     pivot = pivot.reindex(_AA_ORDER)
     fig, ax = plt.subplots(figsize=figsize)
     im = ax.imshow(
         pivot.values, aspect="auto", cmap=cmap, vmin=-vmax, vmax=vmax, interpolation="none"
     )
-    plt.colorbar(im, ax=ax, label=f"{score_col} (kcal/mol)")
+    plt.colorbar(im, ax=ax, label=f"{label} (kcal/mol)")
     ax.set_yticks(range(len(_AA_ORDER)))
     ax.set_yticklabels(_AA_ORDER, fontsize=8)
     ax.set_xlabel("Position")
@@ -212,106 +209,56 @@ def plot_heatmap(
     plt.show()
 
 
-def molstar_html(
-    pdb_str: str,
-    residue_colors: dict[str, str],
-    chain: str = "A",
-    width: int = 700,
-    height: int = 500,
-) -> str:
-    """Self-contained Mol* viewer HTML (from BlendAndDisentangle.ipynb)."""
-    colors_js = json.dumps(residue_colors)
-    pdb_b64 = base64.b64encode(pdb_str.encode("utf-8")).decode("ascii")
-    return f"""<!DOCTYPE html><html><head>
-<meta charset="UTF-8">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/molstar@3.35.0/build/viewer/molstar.css">
-<script src="https://cdn.jsdelivr.net/npm/molstar@3.35.0/build/viewer/molstar.js"></script>
-<style>html,body{{margin:0;padding:0;overflow:hidden;background:#fff}}#viewer{{width:{width}px;height:{height}px}}</style>
-</head><body><div id="viewer"></div><script>
-const CONFIG={{activeChain:"{chain}",residueColors:{colors_js},pdbB64:"{pdb_b64}"}};
-function hexToInt(h){{return parseInt(h.replace('#',''),16);}}
-function rkey(unit,el){{
-  const h=unit.model.atomicHierarchy;
-  return h.chains.auth_asym_id.value(unit.chainIndex[el])+':'+
-         h.residues.auth_seq_id.value(unit.residueIndex[el]);
-}}
-function registerTheme(plugin){{
-  const name='de-'+Math.random().toString(36).slice(2);
-  const rc=CONFIG.residueColors;
-  const P={{name,label:'DE',category:'Custom',
-    factory:(ctx,props)=>{{return{{factory:P.factory,granularity:'group',props,description:'DE',
-      color:(loc)=>{{try{{
-        const{{unit,element}}=loc;
-        const asym=unit.model.atomicHierarchy.chains.auth_asym_id.value(unit.chainIndex[element]);
-        if(asym!==CONFIG.activeChain)return 0xE8E8E8;
-        const c=rc[rkey(unit,element)];return c?hexToInt(c):0xCCCCCC;
-      }}catch(e){{return 0xCCCCCC;}}}}
-    }};}},
-    getParams:()=>({{}}),defaultValues:{{}},isApplicable:()=>true}};
-  plugin.representation.structure.themes.colorThemeRegistry.add(P);
-  return name;
-}}
-async function main(){{
-  const v=await molstar.Viewer.create('viewer',{{
-    layoutIsExpanded:false,layoutShowControls:false,layoutShowLeftPanel:false,
-    layoutShowSequence:false,layoutShowLog:false,viewportShowExpand:false,
-    viewportShowSelectionMode:false,viewportShowAnimation:false}});
-  const plugin=v.plugin;
-  plugin.canvas3d.setProps({{renderer:{{backgroundColor:0xFFFFFF}},
-    postprocessing:{{outline:{{name:'on',params:{{scale:1.5,threshold:0.2,color:0x000000,includeTransparent:false}}}}}}}});
-  const blob=new Blob([atob(CONFIG.pdbB64)],{{type:'chemical/x-pdb'}});
-  const url=URL.createObjectURL(blob);
-  const data=await plugin.builders.data.download({{url,isBinary:false}});
-  const traj=await plugin.builders.structure.parseTrajectory(data,'pdb');
-  await plugin.builders.structure.hierarchy.applyPreset(traj,'default');
-  URL.revokeObjectURL(url);
-  const theme=registerTheme(plugin);
-  for(const s of plugin.managers.structure.hierarchy.current.structures)
-    if(s.components?.length)
-      await plugin.managers.structure.component.updateRepresentationsTheme(s.components,{{color:theme}});
-}}
-main();
-</script></body></html>"""
+def create_color_bar(vmax: float, label: str, cmap: str = "RdBu_r") -> None:
+    """Horizontal colorbar (blue ← 0 → red), shown before the 3D structure view."""
+    fig, ax = plt.subplots(figsize=(8, 0.5))
+    norm = mcolors.TwoSlopeNorm(vmin=-vmax, vcenter=0, vmax=vmax)
+    cb = plt.colorbar(plt.cm.ScalarMappable(norm=norm, cmap=cmap), cax=ax, orientation="horizontal")
+    cb.set_label(f"{label} (kcal/mol)")
+    plt.show()
 
 
-def show_molstar(
+def view_3dmol(positions, colors: list[str], pdb_file: str | Path, chain: str = "A"):
+    """py3Dmol view with per-residue cartoon colouring (same scheme as BlendAndDisentangle.ipynb)."""
+    import py3Dmol
+
+    view = py3Dmol.view(js="https://3dmol.org/build/3Dmol.js")
+    view.addModel(Path(pdb_file).read_text(), "pdb")
+    view.setBackgroundColor("white")
+    view.setStyle({"cartoon": {"color": "white"}})
+    for c in "BCDEFGHIJKLMNOPQRSTUVWXYZ":
+        if c != chain:
+            view.setStyle({"chain": c}, {"opacity": 0})
+    for pos, color in zip(positions, colors):
+        view.addStyle({"chain": chain, "resi": [str(int(pos))]}, {"cartoon": {"color": color}})
+    view.zoomTo(viewer=(0, 0))
+    return view
+
+
+def show_structure(
     df: pd.DataFrame,
     score_col: str,
     pdb_file: str | Path,
     gene_label: str,
     chain: str = "A",
-    width: int = 700,
-    height: int = 500,
-    *,
-    open_in_browser: bool = True,
+    label: str | None = None,
 ) -> None:
-    """Colour structure by per-residue mean score; browser locally, inline in Colab."""
-    from IPython.display import HTML, display as ipy_display
+    """py3Dmol structure view coloured by per-residue mean score (RdBu_r, centred at 0).
 
+    Shows a horizontal colorbar, then renders the structure inline in the notebook
+    output (VSCode, JupyterLab, Colab, Kaggle) — no external browser window.
+    """
+    label = label if label is not None else score_col
     site = df.groupby("position")[score_col].mean()
     vmax = float(site.abs().quantile(0.95)) or 1.0
+    positions = site.index.astype(int).to_numpy()
     cmap = plt.get_cmap("RdBu_r")
     norm = mcolors.TwoSlopeNorm(vmin=-vmax, vcenter=0, vmax=vmax)
-    residue_colors = {}
-    for pos, val in site.items():
-        r, g, b, _ = cmap(norm(float(val)))
-        residue_colors[f"{chain}:{int(pos)}"] = (
-            f"#{int(r * 255):02x}{int(g * 255):02x}{int(b * 255):02x}"
-        )
+    colors = [mcolors.rgb2hex(cmap(norm(float(v)))) for v in site.values]
 
-    pdb_str = Path(pdb_file).read_text()
-    html = molstar_html(pdb_str, residue_colors, chain=chain, width=width, height=height)
-
-    if open_in_browser:
-        with tempfile.NamedTemporaryFile(suffix=".html", delete=False, mode="w") as tmp:
-            tmp.write(html)
-            path = tmp.name
-        webbrowser.open(f"file://{path}")
-        print(f"{score_col} ({gene_label}): opened in browser — {path}")
-    else:
-        ipy_display(HTML(html))
-
-    print(f"{score_col}  Blue ← 0 → Red  (±{vmax:.2f} kcal/mol, RdBu_r)")
+    create_color_bar(vmax, label)
+    view = view_3dmol(positions, colors, pdb_file, chain=chain)
+    view.show()
 
 
 def summarise_gene(
@@ -327,6 +274,7 @@ def summarise_gene(
     if sources:
         print(f"Sources: {sources}")
     print(f"Variants: {len(df):,}  |  Positions: {n_pos}")
-    for col in ("de_fold", "de_dark"):
+    labels = {"de_fold": "ΔE_fold", "de_dark": "ΔE_dark"}
+    for col, label in labels.items():
         if col in df.columns:
-            print(f"  {col}: mean={df[col].mean():.3f}  std={df[col].std():.3f} kcal/mol")
+            print(f"  {label}: mean={df[col].mean():.3f}  std={df[col].std():.3f} kcal/mol")
