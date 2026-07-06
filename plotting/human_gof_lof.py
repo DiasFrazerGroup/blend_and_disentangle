@@ -1,7 +1,7 @@
-"""Human GoF/LoF figures: Fig4 panel A only.
+"""Human GoF/LoF figures: Fig4 panels A and B.
 
-Ports `draw_panel_a_dark_fold_box_zoom_new` from
-`publication_blends/scripts_figures/Fig4/make_Fig4.py` as a standalone panel —
+Ports `draw_panel_a_dark_fold_box_zoom_new` and `draw_panel_b_gof_bar` from
+`publication_blends/scripts_figures/Fig4/make_Fig4.py` as standalone panels —
 no composite layout, no other panels.
 """
 
@@ -10,6 +10,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import matplotlib.pyplot as plt
+import matplotlib.transforms as mtransforms
 import numpy as np
 import pandas as pd
 from matplotlib.patches import Patch
@@ -71,7 +72,7 @@ def plot_panel_a(
     colors = {"de_dark": "black", "de_fold": "#2ca02c"}
     labels = {"de_dark": r"$\Delta E^{dark}$", "de_fold": r"$\Delta E^{fold}$"}
 
-    fig, ax = plt.subplots(figsize=(5, 3.5))
+    fig, ax = plt.subplots(figsize=(4.30, 3.20))
     rng = np.random.default_rng(7)
     for col in ("de_dark", "de_fold"):
         values = [subset.loc[subset["class"] == cls, col].dropna().to_numpy() for cls in CLASSES]
@@ -116,7 +117,148 @@ def plot_panel_a(
             Patch(facecolor=colors["de_dark"], edgecolor=colors["de_dark"], label=labels["de_dark"]),
             Patch(facecolor=colors["de_fold"], edgecolor=colors["de_fold"], label=labels["de_fold"]),
         ],
-        fontsize=FONT_SIZE_LEGEND, loc="upper right", framealpha=0.9, edgecolor="#cccccc",
+        fontsize=FONT_SIZE_LEGEND, loc="upper left", framealpha=0.9, edgecolor="#cccccc",
     )
     save_figure(fig, out_dir / "panel_a_class_box")
+    plt.close(fig)
+
+
+def _gof_bar_col(base: str, suffix: str) -> str:
+    return base if suffix == "" else f"{base}_{suffix}"
+
+
+def _bootstrap_median_ci(series: pd.Series, n_boot: int = 2000, ci: float = 95.0, seed: int = 42) -> tuple[float, float]:
+    """Bootstrap 95% CI half-widths for the median: (median - lo, hi - median)."""
+    data = series.dropna().to_numpy()
+    n = len(data)
+    if n < 2:
+        return 0.0, 0.0
+    rng = np.random.default_rng(seed)
+    idx = rng.integers(0, n, size=(n_boot, n))
+    boot_meds = np.median(data[idx], axis=1)
+    lo = np.percentile(boot_meds, (100.0 - ci) / 2.0)
+    hi = np.percentile(boot_meds, 100.0 - (100.0 - ci) / 2.0)
+    med = float(np.median(data))
+    return float(med - lo), float(hi - med)
+
+
+_ERR_KW = dict(elinewidth=0.7, capsize=2.0, capthick=0.7, ecolor="#333333")
+
+GOF_BAR_MODEL_COLORS = {
+    "PottsMPNN": "#2ca02c",
+    "ProteinMPNN": "#00acc1",
+    "ESMif": "#d62728",
+    "AWSEM": "#1f77b4",
+    "ThermoMPNN": "#ff7f0e",
+}
+GOF_BAR_PURE_MODELS = [
+    ("pure_pottsMPNN", "PottsMPNN", "PottsMPNN"),
+    ("pure_proteinmpnn_raw", "ProteinMPNN", "ProteinMPNN"),
+    ("pure_esmif_raw", "ESM-IF", "ESMif"),
+    ("pure_thermompnn", "ThermoMPNN", "ThermoMPNN"),
+]
+GOF_BAR_BLEND_MODELS = [
+    ("", "AWSEM\nPottsMPNN", "PottsMPNN"),
+    ("blend_awsem_proteinmpnn_raw", "AWSEM\nProteinMPNN", "ProteinMPNN"),
+    ("blend_awsem_esmif_raw", "AWSEM\nESM-IF", "ESMif"),
+]
+GOF_BAR_ALL_MODELS = GOF_BAR_PURE_MODELS + GOF_BAR_BLEND_MODELS
+
+
+def plot_panel_b(df: pd.DataFrame, thresholds: dict[int, float], out_dir: Path) -> None:
+    """Fig4B — GOF median ΔE^fold/ΔE^dark horizontal bar, Fig2D style.
+
+    Each model group shows a ΔE^fold bar (solid, model colour) above a
+    ΔE^dark bar (black fill, model-colour hatch). Pure and Blend sections are
+    labelled on the right; legend has two entries only (fold / dark).
+    """
+    apply_style()
+    gof = df[df["class"] == "GOF"].copy()
+    subset = gof[gof["de_evo"] >= thresholds[100]]
+
+    bar_h, gap_in, gap_out = 0.22, 0.02, 0.14
+    n_pure = len(GOF_BAR_PURE_MODELS)
+
+    y_positions, y_heights, bar_values, bar_cis, bar_colors, bar_hatches = [], [], [], [], [], []
+    y_tick_pos, y_tick_labels = [], []
+    section_bounds: dict[str, list[tuple[float, float]]] = {"Pure": [], "Blend": []}
+
+    cursor = 0.0
+    for i, (suffix, label, color_key) in enumerate(GOF_BAR_ALL_MODELS):
+        color = GOF_BAR_MODEL_COLORS[color_key]
+        group_start = cursor
+        section = "Pure" if i < n_pure else "Blend"
+
+        fold_series = subset[_gof_bar_col("de_fold", suffix)]
+        y_positions.append(cursor)
+        y_heights.append(bar_h)
+        bar_values.append(float(fold_series.dropna().median()))
+        bar_cis.append(_bootstrap_median_ci(fold_series))
+        bar_colors.append(color)
+        bar_hatches.append(None)
+        cursor += bar_h + gap_in
+
+        dark_series = subset[_gof_bar_col("de_dark", suffix)]
+        y_positions.append(cursor)
+        y_heights.append(bar_h)
+        bar_values.append(float(dark_series.dropna().median()))
+        bar_cis.append(_bootstrap_median_ci(dark_series))
+        bar_colors.append(color)
+        bar_hatches.append("////")
+        cursor += bar_h
+
+        y_tick_pos.append((group_start + cursor) / 2)
+        y_tick_labels.append(label)
+        section_bounds[section].append((group_start, cursor))
+        cursor += gap_out
+
+    fig, ax = plt.subplots(figsize=(3.4, 4.0))
+    for y, val, h, col, hatch, ci in zip(y_positions, bar_values, y_heights, bar_colors, bar_hatches, bar_cis):
+        if np.isfinite(val):
+            xerr = [[ci[0]], [ci[1]]]
+            if hatch:
+                ax.barh(y, val, height=h, facecolor="black", edgecolor=col, hatch=hatch,
+                        linewidth=0.0, alpha=0.75, align="edge", xerr=xerr, error_kw=_ERR_KW)
+            else:
+                ax.barh(y, val, height=h, color=col, edgecolor=col, alpha=0.85,
+                        align="edge", xerr=xerr, error_kw=_ERR_KW)
+
+    ax.axvline(0, color="#888888", lw=0.6, ls="--", zorder=1)
+
+    finite_hi = [v + c[1] for v, c in zip(bar_values, bar_cis) if np.isfinite(v)]
+    x_max = max(finite_hi) if finite_hi else 1.0
+    ax.set_xlim(0, x_max + x_max * 0.08)
+
+    pure_end = section_bounds["Pure"][-1][1]
+    blend_start = section_bounds["Blend"][0][0]
+    ax.axhline((pure_end + blend_start) / 2, color="#cccccc", lw=0.8, ls="--", zorder=0)
+
+    ax.set_yticks(y_tick_pos)
+    ax.set_yticklabels(y_tick_labels, fontsize=FONT_SIZE_TICK - 1, linespacing=1.25)
+    ax.set_ylim(-gap_out / 2, cursor - gap_out + gap_out / 2)
+    ax.invert_yaxis()
+
+    trans = mtransforms.blended_transform_factory(ax.transAxes, ax.transData)
+    for section, bounds in section_bounds.items():
+        ymid = (bounds[0][0] + bounds[-1][1]) / 2
+        ax.text(1.02, ymid, section, transform=trans, ha="left", va="center",
+                fontsize=FONT_SIZE_TICK - 1.5, fontweight="bold", color="#333333", clip_on=False)
+
+    ax.set_xlabel("Median energy [kcal/mol]", fontsize=FONT_SIZE_LABEL)
+    ax.spines["top"].set_visible(False)
+    ax.spines["right"].set_visible(False)
+    ax.grid(axis="x", ls="--", alpha=0.2, zorder=0)
+    ax.tick_params(labelsize=FONT_SIZE_TICK - 1)
+
+    green = GOF_BAR_MODEL_COLORS["PottsMPNN"]
+    ax.legend(
+        handles=[
+            Patch(facecolor=green, edgecolor=green, alpha=0.85, label=r"$\Delta E^{fold}$"),
+            Patch(facecolor="black", edgecolor=green, alpha=0.75, hatch="////", label=r"$\Delta E^{dark}$"),
+        ],
+        fontsize=FONT_SIZE_LEGEND, loc="lower right", framealpha=0.9, edgecolor="#cccccc",
+        handlelength=1.4, columnspacing=0.8,
+    )
+    ax.set_title(f"GOF variants (n={len(subset):,})", fontsize=FONT_SIZE_LABEL, pad=4, color=CLASS_COLORS["GOF"])
+    save_figure(fig, out_dir / "panel_b_gof_bar")
     plt.close(fig)
