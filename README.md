@@ -256,9 +256,9 @@ these modules and save standalone panels to `notebooks/outputs/`.
 
 **Dark energy framework:**
 
-> Galpern, E. A. *et al.*  
-> *(2025 PNAS — please add full citation and DOI)*  
-> *Proc. Natl. Acad. Sci. USA* (2025).
+> Galpern, E. A., Bueno, C., Sánchez, I. E., Wolynes, P. G. & Ferreiro, D. U.  
+> Probing the dark energy in the functional protein universe.  
+> *Proc. Natl. Acad. Sci.* **123**, e2531111123 (2026).
 
 **AWSEM / Frustratometer:**
 
@@ -269,8 +269,8 @@ these modules and save standalone panels to `notebooks/outputs/`.
 **PottsMPNN:**
 
 > Birnbaum, F. & Keating, A. E.  
-> Beyond native sequence recovery: Improved modeling of the sequence–energy landscape of protein structures.  
-> *(please add journal and DOI)*
+> Beyond native sequence recovery: Improved modeling of the sequence-energy landscape of protein structures.  
+> Preprint at https://doi.org/10.64898/2026.01.14.699067 (2026).
 
 **ESM1v:**
 
