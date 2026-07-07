@@ -106,6 +106,7 @@ def blend(awsem_csv, model2_csv, output_csv, blend_name=DEFAULT_BLEND,
 
 
 def main():
+    """Command-line entry point: blend an AWSEM CSV and a second-model CSV into blend_ddG."""
     blend_choices = list(BLENDS.keys())
     p = argparse.ArgumentParser(
         description="Blend AWSEM and a structural model into blend_ddG",

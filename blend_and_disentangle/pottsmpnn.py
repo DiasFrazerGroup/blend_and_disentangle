@@ -148,6 +148,11 @@ def score_protein(pdb_file, model, cfg_obj, pottsmpnn_dir, chain="A"):
 
 
 def _generate_dms(wt_seq):
+    """Enumerate the full single-mutant deep mutational scan of a sequence.
+
+    For every position and every alternative amino acid, build the full mutant
+    sequence. Gap/unknown residues ("-", "X") are skipped. Returns parallel lists
+    (position [1-based], wt_aa, mut_aa, mutant_sequence)."""
     positions, wt_aas, mut_aas, mut_seqs = [], [], [], []
     for i, wt in enumerate(wt_seq):
         if wt in ("-", "X"):
@@ -191,6 +196,7 @@ def run_pottsmpnn(pdb_file, output_csv, chain="A", pottsmpnn_dir=None, device=No
 
 
 def main():
+    """Command-line entry point: score one PDB file with PottsMPNN and write a CSV."""
     p = argparse.ArgumentParser(description="Run PottsMPNN on a single PDB file")
     p.add_argument("--pdb",    required=True, help="Input PDB file")
     p.add_argument("--output", required=True, help="Output CSV file")

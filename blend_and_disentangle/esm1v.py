@@ -56,6 +56,14 @@ def load_model(model_id=MODEL_ID, device=None):
 
 def _masked_logits_batch(seqs, positions, add_start, add_end,
                          model, tokenizer, device, batch_size):
+    """Mask one position per sequence and return the model output logits at that
+    masked position, processing the sequences in batches.
+
+    Each input is a (sequence, position) pair: `positions[k]` is masked in `seqs[k]`.
+    `add_start`/`add_end` flag whether to prepend the CLS token / append the EOS
+    token (used by the windowing scheme for long proteins, where interior windows
+    omit them). Returns an (n_inputs, vocab) array of per-position logits.
+    """
     n = len(seqs)
     vocab = tokenizer.vocab_size
     logits_out = np.zeros((n, vocab), dtype=np.float32)
@@ -131,6 +139,8 @@ def compute_masked_logits(seq, model, tokenizer, device, batch_size=32, max_len=
 # =============================================================================
 
 def _aa_token_ids(tokenizer):
+    """Map each of the 20 standard amino-acid letters to its ESM1v vocabulary
+    token id, so logits can be indexed by residue type."""
     return {aa: tokenizer.encode(aa, add_special_tokens=False)[0] for aa in STANDARD_AAS}
 
 
@@ -181,6 +191,7 @@ def run_esm1v(sequence, output_csv, model_id=MODEL_ID, device=None, batch_size=3
 
 
 def main():
+    """Command-line entry point: score a sequence (or first FASTA record) with ESM1v."""
     p = argparse.ArgumentParser(description="Run ESM1v on a protein sequence")
     g = p.add_mutually_exclusive_group(required=True)
     g.add_argument("--sequence", help="Protein sequence string")

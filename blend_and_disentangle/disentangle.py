@@ -114,6 +114,7 @@ def compute_dark_energy(blend_csv, esm1v_csv, output_csv,
 
 
 def main():
+    """Command-line entry point: compute dark energy from a blend CSV and an ESM1v CSV."""
     p = argparse.ArgumentParser(description="Compute dark energy from blend + ESM1v")
     p.add_argument("--blend",  required=True, help="Blend CSV (from blend.py)")
     p.add_argument("--esm1v",  required=True, help="ESM1v CSV (from esm1v.py)")

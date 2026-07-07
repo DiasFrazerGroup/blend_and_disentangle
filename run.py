@@ -90,6 +90,8 @@ def download_alphafold(uniprot_id, out_dir=".", fragment=1):
 # ── Pipeline ──────────────────────────────────────────────────────────────────
 
 def _skip(path, label):
+    """Return True (and print a notice) if `path` already exists, so the caller
+    can skip recomputing that step — this is what makes interrupted runs resumable."""
     if os.path.exists(path):
         print(f"  [skip] {label}: {path}")
         return True
@@ -144,6 +146,8 @@ def run_protein(pdb_file, protein_id, output_dir,
 # ── CLI ───────────────────────────────────────────────────────────────────────
 
 def main():
+    """Parse command-line arguments and dispatch to run_protein() for either a
+    single protein (--pdb/--uniprot) or every row of a dataset CSV (--input_csv)."""
     p = argparse.ArgumentParser(
         description="Blend and Disentangle: compute dark energy for a protein",
         formatter_class=argparse.RawDescriptionHelpFormatter,

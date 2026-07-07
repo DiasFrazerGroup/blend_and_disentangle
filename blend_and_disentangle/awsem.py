@@ -80,6 +80,9 @@ def run_awsem(pdb_file, output_csv, chain="A", rescaling=DEFAULT_RESCALING,
 
 
 def _make_table(fold_matrix, seq, positions, col):
+    """Reshape the (L, 20) AWSEM energy-change matrix into a long-format
+    per-mutation table, one row per single substitution (wild type excluded).
+    `positions` are the PDB residue numbers of the CA atoms."""
     records = []
     for i in range(len(seq)):
         wt = seq[i]
@@ -95,6 +98,7 @@ def _make_table(fold_matrix, seq, positions, col):
 
 
 def main():
+    """Command-line entry point: score one PDB file with AWSEM and write a CSV."""
     p = argparse.ArgumentParser(description="Run AWSEM on a single PDB file")
     p.add_argument("--pdb",       required=True, help="Input PDB file")
     p.add_argument("--output",    required=True, help="Output CSV file")
