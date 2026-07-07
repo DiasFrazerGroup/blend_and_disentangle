@@ -40,20 +40,22 @@ def download_alphafold(uniprot_id: str, out_dir: str | Path = ".", fragment: int
 def _predictions_path(data_dir: Path, source: str) -> Path | None:
     """Path to the variant table for a catalogue source, if present."""
     if source == "human_subset":
-        for name in ("reference_dark_energy.csv", "demo_BCL2.csv"):
-            p = data_dir / "human_subset" / name
-            if p.is_file():
-                return p
-        return None
-    p = data_dir / source / "predictions.csv"
+        p = data_dir / "human_subset" / "reference_dark_energy.csv.gz"
+        if p.is_file():
+            return p
+        # Bundled GitHub-only demo (BCL2), not part of the Zenodo data download —
+        # lets the notebook run without the full ~2M-row reference table.
+        demo = data_dir.parent / "notebooks" / "demo_data" / "demo_BCL2.csv"
+        return demo if demo.is_file() else None
+    p = data_dir / source / "predictions.csv.gz"
     return p if p.is_file() else None
 
 
 def _index_path(data_dir: Path, source: str) -> Path | None:
     if source == "human_subset":
-        p = data_dir / "human_subset" / "gene_index.csv"
+        p = data_dir / "human_subset" / "gene_index.csv.gz"
     else:
-        p = data_dir / source / "gene_index.csv"
+        p = data_dir / source / "gene_index.csv.gz"
     return p if p.is_file() else None
 
 
@@ -87,8 +89,8 @@ def build_gene_catalog(
     if not catalog:
         raise FileNotFoundError(
             f"No gene catalogue data found under {data_dir}.\n"
-            "Export at least one of: human_subset, human_gof_lof, cancer "
-            "(scripts/export_tables/)."
+            "Download at least one of: human_subset, human_gof_lof, cancer "
+            "(see data/README.md)."
         )
 
     rows = [

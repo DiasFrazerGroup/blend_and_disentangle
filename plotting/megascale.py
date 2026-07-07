@@ -24,9 +24,9 @@ MODEL_COLS = ["AWSEM", "PottsMPNN", "ProteinMPNN", "ESMif"]
 
 
 def load_data(data_dir: Path) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
-    predictions = pd.read_csv(data_dir / "megascale" / "predictions.csv")
-    sites = pd.read_csv(data_dir / "megascale" / "site_table.csv")
-    calibration = pd.read_csv(data_dir / "megascale" / "blend_calibration.csv")
+    predictions = pd.read_csv(data_dir / "megascale" / "predictions.csv.gz")
+    sites = pd.read_csv(data_dir / "megascale" / "site_table.csv.gz")
+    calibration = pd.read_csv(data_dir / "megascale" / "blend_calibration.csv.gz")
     return predictions, sites, calibration
 
 
@@ -130,11 +130,12 @@ def _add_blend_columns(
     """Overwrite each {partner}_site column with the per-protein AWSEM blend:
 
     (1 - λ) * AWSEM_site + λ * partner_site, with λ = the protein's calibrated
-    best_lambda (model_1=AWSEM, metric=pearson) — falling back to the mean
+    best_lambda (AWSEM-vs-partner, Pearson r on natural proteins — the only
+    combination in blend_calibration.csv) — falling back to the mean
     best_lambda across proteins when a protein has no calibration row.
     """
     sites = sites.copy()
-    cal = calibration[(calibration["model_1"] == "AWSEM") & (calibration["metric"] == "pearson")]
+    cal = calibration
     awsem = sites["AWSEM_site"].to_numpy(float)
     for partner in partners:
         pcol = f"{partner}_site"

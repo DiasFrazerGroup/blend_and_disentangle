@@ -1,7 +1,6 @@
 """Cancer gene figures: Fig3 panels A, B (ΔE distribution) and G (per-gene stacked energies).
 
-Ports `publication_blends/scripts_figures/Fig3/make_Fig3.py` (draw_distribution_panel)
-and `make_Fig3G.py` (draw_gene_stacked_panel) as standalone panels — no composite
+Reproduces the published panel designs as standalone panels — no composite
 multi-panel layout, no arrow annotations.
 """
 
@@ -37,13 +36,13 @@ GENE_LABEL_OVERRIDES: dict[str, tuple[str, str]] = {
 
 
 def load_data(data_dir: Path) -> tuple[pd.DataFrame, dict[int, float], list[float]]:
-    observed = pd.read_csv(data_dir / "cancer" / "observed_variants.csv")
+    observed = pd.read_csv(data_dir / "cancer" / "observed_variants.csv.gz")
     observed["de_evo"] = observed["de_fold"] + observed["de_dark"]
     observed["gene_type_broad"] = observed["gene_type"].replace(
         {"Kinase Oncogene": "Oncogene", "GTPase Oncogene": "Oncogene"}
     )
 
-    ref = pd.read_csv(data_dir / "human_subset" / "reference_dark_energy.csv", usecols=["de_fold", "de_dark"])
+    ref = pd.read_csv(data_dir / "human_subset" / "reference_dark_energy.csv.gz", usecols=["de_fold", "de_dark"])
     ref["de_evo"] = ref["de_fold"] + ref["de_dark"]
     thresholds = {p: float(np.percentile(ref["de_evo"].dropna(), 100 - p)) for p in PCT_LEVELS}
     threshold_values = [thresholds[p] for p in PCT_LEVELS]

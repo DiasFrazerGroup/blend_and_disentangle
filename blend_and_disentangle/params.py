@@ -34,17 +34,17 @@ SCALE_AWSEM = 0.07782
 # PottsMPNN: 1 / avg_std(PottsMPNN_ddG over human subset) = 1 / 3.4098
 SCALE_POTTSMPNN = 0.29326
 
-# ESM-IF (raw logits, sign flipped in blend)
-SCALE_ESMIF_RAW = -0.21925
+# ESM-IF (sign flipped in blend)
+SCALE_ESMIF = -0.21925
 
-# ESM-IF (ddG-corrected, sign flipped in blend)
-SCALE_ESMIF_DDG = -0.21329
+# ESM-IF (corrected, sign flipped in blend)
+SCALE_ESMIF_CORRECTED = -0.21329
 
-# ProteinMPNN (raw, sign flipped in blend)
-SCALE_PROTEINMPNN_RAW = -0.51201
+# ProteinMPNN (sign flipped in blend)
+SCALE_PROTEINMPNN = -0.51201
 
-# ProteinMPNN (ddG, sign flipped in blend)
-SCALE_PROTEINMPNN_DDG = -0.46049
+# ProteinMPNN (corrected, sign flipped in blend)
+SCALE_PROTEINMPNN_CORRECTED = -0.46049
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -67,45 +67,45 @@ BLENDS = {
         "model2_col":      "PottsMPNN_ddG",
         "description":     "AWSEM + PottsMPNN (primary blend in paper)",
     },
-    "awsem_esmif_ddg": {
+    "awsem_esmif_corrected": {
         "lambda":          0.6642,
         "weight_awsem":    0.3358,
         "scale_awsem":     SCALE_AWSEM,
         "weight_model2":   0.6642,
-        "scale_model2":    SCALE_ESMIF_DDG,
+        "scale_model2":    SCALE_ESMIF_CORRECTED,
         "model2":          "esmif",
         "model2_col":      "ESMif_corrected",
-        "description":     "AWSEM + ESM-IF (ddG-corrected)",
+        "description":     "AWSEM + ESM-IF (corrected)",
     },
-    "awsem_esmif_raw": {
+    "awsem_esmif": {
         "lambda":          0.6078,
         "weight_awsem":    0.3922,
         "scale_awsem":     SCALE_AWSEM,
         "weight_model2":   0.6078,
-        "scale_model2":    SCALE_ESMIF_RAW,
+        "scale_model2":    SCALE_ESMIF,
         "model2":          "esmif",
         "model2_col":      "ESMif",
-        "description":     "AWSEM + ESM-IF (raw)",
+        "description":     "AWSEM + ESM-IF",
     },
-    "awsem_proteinmpnn_ddg": {
+    "awsem_proteinmpnn_corrected": {
         "lambda":          0.6711,
         "weight_awsem":    0.3289,
         "scale_awsem":     SCALE_AWSEM,
         "weight_model2":   0.6711,
-        "scale_model2":    SCALE_PROTEINMPNN_DDG,
+        "scale_model2":    SCALE_PROTEINMPNN_CORRECTED,
         "model2":          "proteinmpnn",
         "model2_col":      "ProteinMPNN_ddG",
-        "description":     "AWSEM + ProteinMPNN (ddG)",
+        "description":     "AWSEM + ProteinMPNN (corrected)",
     },
-    "awsem_proteinmpnn_raw": {
+    "awsem_proteinmpnn": {
         "lambda":          0.5856,
         "weight_awsem":    0.4144,
         "scale_awsem":     SCALE_AWSEM,
         "weight_model2":   0.5856,
-        "scale_model2":    SCALE_PROTEINMPNN_RAW,
+        "scale_model2":    SCALE_PROTEINMPNN,
         "model2":          "proteinmpnn",
         "model2_col":      "ProteinMPNN",
-        "description":     "AWSEM + ProteinMPNN (raw)",
+        "description":     "AWSEM + ProteinMPNN",
     },
 }
 

@@ -16,23 +16,23 @@ from plotting._style import FONT_SIZE_LABEL, FONT_SIZE_LEGEND, MODEL_COLORS, app
 TEM1_ID = "1btl_A_26-490"
 TEM1_PDB_OFFSET = 25
 TEM1_VMAX = 2.5
-# (csv_column, display_label, group) — matches publication_blends Fig2 HEATMAP_COLS
+# (csv_column, display_label, group) — matches the published Fig2 heatmap columns
 HEATMAP_COLS = [
     ("de_fold_pure_pottsMPNN", "PottsMPNN", "pure"),
-    ("de_fold_pure_proteinmpnn_raw", "ProteinMPNN", "pure"),
-    ("de_fold_pure_esmif_raw", "ESM-IF", "pure"),
+    ("de_fold_pure_proteinmpnn", "ProteinMPNN", "pure"),
+    ("de_fold_pure_esmif", "ESM-IF", "pure"),
     ("de_fold_pure_awsem", "AWSEM", "pure"),
     ("de_fold_pure_thermompnn", "ThermoMPNN", "pure"),
-    ("de_fold", "AWSEM\nPottsMPNN", "blend"),
-    ("de_fold_blend_awsem_proteinmpnn_raw", "AWSEM\nProteinMPNN", "blend"),
-    ("de_fold_blend_awsem_esmif_raw", "AWSEM\nESM-IF", "blend"),
+    ("de_fold_blend_awsem_pottsmpnn", "AWSEM\nPottsMPNN", "blend"),
+    ("de_fold_blend_awsem_proteinmpnn", "AWSEM\nProteinMPNN", "blend"),
+    ("de_fold_blend_awsem_esmif", "AWSEM\nESM-IF", "blend"),
 ]
 
 # Panel D: (pure_col, blend_col, display_label, MODEL_COLORS key)
 SCATTER_PAIRS = [
-    ("de_fold_pure_pottsMPNN", "de_fold", "PottsMPNN", "PottsMPNN"),
-    ("de_fold_pure_proteinmpnn_raw", "de_fold_blend_awsem_proteinmpnn_raw", "ProteinMPNN", "ProteinMPNN"),
-    ("de_fold_pure_esmif_raw", "de_fold_blend_awsem_esmif_raw", "ESM-IF", "ESMif"),
+    ("de_fold_pure_pottsMPNN", "de_fold_blend_awsem_pottsmpnn", "PottsMPNN", "PottsMPNN"),
+    ("de_fold_pure_proteinmpnn", "de_fold_blend_awsem_proteinmpnn", "ProteinMPNN", "ProteinMPNN"),
+    ("de_fold_pure_esmif", "de_fold_blend_awsem_esmif", "ESM-IF", "ESMif"),
 ]
 
 # Panel E: (y-axis label, MODEL_COLORS key, score name in functional_sites_auprc_all.csv)
@@ -50,11 +50,10 @@ AUPRC_BLEND_GROUPS = [
 ]
 
 
-def load_data(data_dir: Path) -> tuple[pd.DataFrame, pd.DataFrame | None, pd.DataFrame | None]:
-    primary = pd.read_csv(data_dir / "mcsa" / "site_scores.csv")
-    all_models_path = data_dir / "mcsa" / "site_scores_all_models.csv"
+def load_data(data_dir: Path) -> tuple[pd.DataFrame | None, pd.DataFrame | None]:
+    all_models_path = data_dir / "mcsa" / "site_scores_all_models.csv.gz"
     if all_models_path.is_file():
-        # site_scores_all_models.csv is ~80 MB with ~30 columns; only load what
+        # site_scores_all_models.csv is ~30 MB with ~24 columns; only load what
         # plot_tem1_heatmap/plot_panel_d actually use, to keep load fast.
         needed_cols = {"protein_id", "position", "wt_aa", "functional_literature"}
         needed_cols.update(col for col, _, _ in HEATMAP_COLS)
@@ -62,9 +61,9 @@ def load_data(data_dir: Path) -> tuple[pd.DataFrame, pd.DataFrame | None, pd.Dat
         all_models = pd.read_csv(all_models_path, usecols=[c for c in header_cols if c in needed_cols])
     else:
         all_models = None
-    auprc_path = data_dir / "mcsa" / "functional_sites_auprc_all.csv"
+    auprc_path = data_dir / "mcsa" / "functional_sites_auprc_all.csv.gz"
     auprc = pd.read_csv(auprc_path) if auprc_path.is_file() else None
-    return primary, all_models, auprc
+    return all_models, auprc
 
 
 def plot_tem1_heatmap(all_models: pd.DataFrame, out_dir: Path) -> None:

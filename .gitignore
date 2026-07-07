@@ -1,11 +1,12 @@
-# ── Publication data (large CSVs; generate with scripts/export_tables/) ────────
+# ── Publication data (large gzip-compressed CSVs; download from Zenodo, see
+#    data/README.md — regenerated internally via publication_blends/scripts_tables/) ──
 data/megascale/
-data/human_subset/reference_dark_energy.csv
+data/human_subset/reference_dark_energy.csv.gz
 data/mcsa/
-data/cancer/predictions.csv
-data/cancer/observed_variants.csv
-data/human_gof_lof/predictions.csv
-data/human_gof_lof/annotated_variants.csv
+data/cancer/predictions.csv.gz
+data/cancer/observed_variants.csv.gz
+data/human_gof_lof/predictions.csv.gz
+data/human_gof_lof/annotated_variants.csv.gz
 
 # ── Notebook figure outputs ───────────────────────────────────────────────────
 notebooks/outputs/

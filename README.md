@@ -1,8 +1,14 @@
 # Blend and Disentangle  —  Version 1.0
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.21241135.svg)](https://doi.org/10.5281/zenodo.21241135)
+
 > Galpern, E. A., Soler Sanchis, X., Pugh, C., Billeci, F., Frazer, J. & Dias, M.  
 > **Blending physics-based and inverse folding models to disentangle variant effects on stability and function.**  
 > *(manuscript in preparation)*
+
+**Data:** the processed tables needed to reproduce the paper figures are on Zenodo:
+[doi.org/10.5281/zenodo.21241135](https://doi.org/10.5281/zenodo.21241135). See
+[`data/README.md`](data/README.md) for what's in each file.
 
 This software does two things:
 
@@ -103,7 +109,7 @@ Other blend presets (AWSEM + ESM-IF, AWSEM + ProteinMPNN, etc.) are defined in
 `blend_and_disentangle/params.py` and selectable with `--blend`:
 
 ```bash
-python run.py --pdb my.pdb --blend awsem_esmif_ddg
+python run.py --pdb my.pdb --blend awsem_esmif_corrected
 ```
 
 > **Note:** Alternative blend presets are not usable in version 1.0. Only `awsem_pottsMPNN` is fully supported.
@@ -234,12 +240,8 @@ Processed tables and reproduction notebooks for paper figures live in this repo:
 | `notebooks/human_gof_lof_figures.ipynb` | human GoF/LoF | Fig4 |
 | `notebooks/ExploreHumanGene.ipynb` | human_subset ∪ cancer ∪ human_gof_lof | heatmaps + Mol* by gene name |
 
-**Data** is stored under `data/` (gitignored; generate locally, upload to Zenodo later):
-
-```bash
-# from the parent project root (where megascale/, CSA/, etc. live)
-python blend_and_disentangle/scripts/export_tables/run_all.py
-```
+**Data** is stored under `data/` (gitignored for the large tables; download from Zenodo —
+see `data/README.md`).
 
 See `data/README.md` for table schemas. Plotting logic is in `plotting/`; notebooks call
 these modules and save standalone panels to `notebooks/outputs/`.

@@ -1,8 +1,7 @@
 """Human GoF/LoF figures: Fig4 panels A and B.
 
-Ports `draw_panel_a_dark_fold_box_zoom_new` and `draw_panel_b_gof_bar` from
-`publication_blends/scripts_figures/Fig4/make_Fig4.py` as standalone panels —
-no composite layout, no other panels.
+Reproduces the published panel designs as standalone panels — no composite
+layout, no other panels.
 """
 
 from __future__ import annotations
@@ -32,8 +31,8 @@ FONT_SIZE_TICK = 8
 
 
 def load_data(data_dir: Path) -> tuple[pd.DataFrame, dict[int, float]]:
-    annotated = pd.read_csv(data_dir / "human_gof_lof" / "annotated_variants.csv")
-    ref = pd.read_csv(data_dir / "human_subset" / "reference_dark_energy.csv")
+    annotated = pd.read_csv(data_dir / "human_gof_lof" / "annotated_variants.csv.gz")
+    ref = pd.read_csv(data_dir / "human_subset" / "reference_dark_energy.csv.gz")
     ref["de_evo"] = ref["de_fold"] + ref["de_dark"]
     thresholds = {p: float(np.percentile(ref["de_evo"].dropna(), 100 - p)) for p in PCT_LEVELS}
     return annotated, thresholds
@@ -41,6 +40,8 @@ def load_data(data_dir: Path) -> tuple[pd.DataFrame, dict[int, float]]:
 
 def _prepare_class_df(annotated: pd.DataFrame) -> pd.DataFrame:
     df = annotated.copy()
+    df["de_fold"] = df["de_fold_blend_awsem_pottsmpnn"]
+    df["de_dark"] = df["de_dark_blend_awsem_pottsmpnn"]
     df["de_evo"] = df["de_fold"] + df["de_dark"]
     hgmd = df[df["Class"] == "HGMD Disesae"].copy()
     gnomad = df[df["Class"] == "gnomAD"].copy()
@@ -153,14 +154,14 @@ GOF_BAR_MODEL_COLORS = {
 }
 GOF_BAR_PURE_MODELS = [
     ("pure_pottsMPNN", "PottsMPNN", "PottsMPNN"),
-    ("pure_proteinmpnn_raw", "ProteinMPNN", "ProteinMPNN"),
-    ("pure_esmif_raw", "ESM-IF", "ESMif"),
+    ("pure_proteinmpnn", "ProteinMPNN", "ProteinMPNN"),
+    ("pure_esmif", "ESM-IF", "ESMif"),
     ("pure_thermompnn", "ThermoMPNN", "ThermoMPNN"),
 ]
 GOF_BAR_BLEND_MODELS = [
     ("", "AWSEM\nPottsMPNN", "PottsMPNN"),
-    ("blend_awsem_proteinmpnn_raw", "AWSEM\nProteinMPNN", "ProteinMPNN"),
-    ("blend_awsem_esmif_raw", "AWSEM\nESM-IF", "ESMif"),
+    ("blend_awsem_proteinmpnn", "AWSEM\nProteinMPNN", "ProteinMPNN"),
+    ("blend_awsem_esmif", "AWSEM\nESM-IF", "ESMif"),
 ]
 GOF_BAR_ALL_MODELS = GOF_BAR_PURE_MODELS + GOF_BAR_BLEND_MODELS
 
