@@ -272,7 +272,7 @@ these modules and save standalone panels to `notebooks/outputs/`.
 
 > Birnbaum, F. & Keating, A. E.  
 > Beyond native sequence recovery: Improved modeling of the sequence-energy landscape of protein structures.  
-> Preprint at https://doi.org/10.64898/2026.01.14.699067 (2026).
+> *Proc. Natl. Acad. Sci.* **123**, e2535494123 (2026).
 
 **ESM1v:**
 
