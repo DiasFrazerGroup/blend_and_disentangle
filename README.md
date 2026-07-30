@@ -37,40 +37,12 @@ de_dark             =  kbTsel × psi_evo  −  de_fold   # dark energy change
 
 ## Installation
 
-### Google Colab — nothing to install
-
-Every notebook opens in Colab and sets itself up: it clones this repository, installs what the
-Colab runtime lacks, and downloads the data tables it needs from Zenodo. Just click a badge and
-run the cells in order.
-
-| Notebook | Opens in Colab | What it does |
-|---|---|---|
-| `BlendAndDisentangle.ipynb` | [![Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/DiasFrazerGroup/blend_and_disentangle/blob/main/notebooks/BlendAndDisentangle.ipynb) | full pipeline on one protein (pick a **T4 GPU** runtime for ESM1v) |
-| `ExploreHumanGene.ipynb` | [![Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/DiasFrazerGroup/blend_and_disentangle/blob/main/notebooks/ExploreHumanGene.ipynb) | browse pre-computed genes (CPU runtime is fine) |
-| `megascale_figures.ipynb` | [![Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/DiasFrazerGroup/blend_and_disentangle/blob/main/notebooks/megascale_figures.ipynb) | Fig1, Fig2A–B |
-| `mcsa_figures.ipynb` | [![Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/DiasFrazerGroup/blend_and_disentangle/blob/main/notebooks/mcsa_figures.ipynb) | Fig2C–E |
-| `cancer_figures.ipynb` | [![Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/DiasFrazerGroup/blend_and_disentangle/blob/main/notebooks/cancer_figures.ipynb) | Fig3 |
-| `human_gof_lof_figures.ipynb` | [![Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/DiasFrazerGroup/blend_and_disentangle/blob/main/notebooks/human_gof_lof_figures.ipynb) | Fig4 |
-
-### Local install
-
 ```bash
 git clone https://github.com/DiasFrazerGroup/blend_and_disentangle.git
 cd blend_and_disentangle
 conda env create -f environment.yml
 conda activate blend_and_disentangle
-pip install -e ".[notebooks]"
-```
-
-`pip install -e .` pulls in everything the pipeline needs (including AWSEM via
-`frustratometer`); the `notebooks` extra adds the Jupyter packages. A plain
-`python -m venv` works as well — conda is only used here for the compiled
-scientific stack.
-
-For **GPU** ESM1v, reinstall PyTorch for your CUDA version afterwards:
-
-```bash
-pip install torch --index-url https://download.pytorch.org/whl/cu121   # CUDA 12.1
+pip install -e .
 ```
 
 ---
