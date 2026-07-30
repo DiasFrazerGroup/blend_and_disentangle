@@ -1,15 +1,12 @@
 name: blend_and_disentangle
 channels:
   - conda-forge
+  - bioconda
+  - nodefaults
 dependencies:
   - python=3.11
   - pip
-  - git            # needed to pip-install frustratometer (AWSEM) from GitHub
-
-  # Compiled scientific stack — easier from conda-forge than from wheels.
-  # Everything else (torch, transformers, prody, py3Dmol, omegaconf,
-  # frustratometer, ...) is declared in pyproject.toml and installed by
-  #     pip install -e ".[notebooks]"
+  - git
   - numpy>=1.24
   - scipy>=1.10
   - pandas>=2.0
@@ -21,7 +18,5 @@ dependencies:
   - requests
   - pydantic>=2
   - psutil
-
-  # Notebook support
   - ipykernel
   - ipywidgets
