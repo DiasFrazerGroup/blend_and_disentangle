@@ -45,6 +45,13 @@ conda activate blend_and_disentangle
 pip install -e .
 ```
 
+> **GPU (recommended for ESM1v):** after `pip install -e .`, replace the default CPU torch:
+> ```bash
+> pip install torch --index-url https://download.pytorch.org/whl/cu121   # CUDA 12.1
+> pip install torch --index-url https://download.pytorch.org/whl/cu118   # CUDA 11.8
+> ```
+> AWSEM and PottsMPNN run on CPU only. ESM1v on CPU takes ~25–45 min per protein; on a T4 GPU ~1.5–3 min.
+
 ---
 
 ## Usage

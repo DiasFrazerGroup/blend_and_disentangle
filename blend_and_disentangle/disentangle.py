@@ -105,7 +105,8 @@ def compute_dark_energy(blend_csv, esm1v_csv, output_csv,
         "kb":           _KB,
     }
 
-    json_out = output_csv.replace(".csv", "_Tsel.json")
+    from pathlib import Path as _Path
+    json_out = str(_Path(output_csv).with_suffix("") ) + "_Tsel.json"
     with open(json_out, "w") as fh:
         json.dump(tsel_info, fh, indent=2)
     print(f"  Saved kbTsel info -> {json_out}")

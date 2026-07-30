@@ -114,8 +114,8 @@ def benchmark_one(uniprot_id, name, out_dir, models, device, batch_size):
     awsem_csv  = os.path.join(out_dir, f"{uniprot_id}_awsem.csv")
     potts_csv  = os.path.join(out_dir, f"{uniprot_id}_pottsmpnn.csv")
     esm1v_csv  = os.path.join(out_dir, f"{uniprot_id}_esm1v.csv")
-    blend_csv  = os.path.join(out_dir, f"{uniprot_id}_blend.csv")
-    de_csv     = os.path.join(out_dir, f"{uniprot_id}_dark_energy.csv")
+    blend_csv  = os.path.join(out_dir, f"{uniprot_id}_blend_lambda0.6674.csv")
+    de_csv     = os.path.join(out_dir, f"{uniprot_id}_results.csv")
 
     if "awsem" in models:
         if not os.path.exists(awsem_csv):

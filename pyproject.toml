@@ -28,6 +28,7 @@ dependencies = [
     "omegaconf",
     "torch>=2.0",
     "transformers>=4.30",
+    "accelerate",
     "frustratometer @ git+https://github.com/HanaJaafari/Frustratometer@galpern2025",
 ]
 
