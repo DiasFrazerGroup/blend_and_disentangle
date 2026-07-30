@@ -27,8 +27,8 @@ try:
     import torch
     from transformers import AutoModelForMaskedLM, AutoTokenizer
 except ImportError:
-    print("ERROR: torch / transformers not found. Activate the ESM1v conda environment:")
-    print("  conda activate esm1v_env")
+    print("ERROR: torch / transformers not found. Install the package dependencies:")
+    print("  pip install -e .        (from the repository root)")
     sys.exit(1)
 
 MODEL_ID = "facebook/esm1v_t33_650M_UR90S_1"

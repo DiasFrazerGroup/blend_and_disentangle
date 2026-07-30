@@ -7,7 +7,38 @@ name = "blend_and_disentangle"
 version = "1.0.0"
 description = "Blend physics-based and inverse folding models to disentangle variant effects on stability and function"
 requires-python = ">=3.10"
-dependencies = []
+
+# `pip install -e .` installs everything the pipeline needs. frustratometer
+# (AWSEM) declares no requirements of its own, so its dependencies — numpy,
+# scipy, pandas, biopython, prody, pydantic, numba — are listed here too.
+# seaborn/tqdm are imported by external_models/PottsMPNN.
+dependencies = [
+    "numpy>=1.24",
+    "scipy>=1.10",
+    "pandas>=2.0",
+    "matplotlib>=3.7",
+    "seaborn",
+    "tqdm",
+    "requests",
+    "biopython>=1.81",
+    "prody",
+    "pydantic>=2",
+    "numba",
+    "py3Dmol",
+    "omegaconf",
+    "torch>=2.0",
+    "transformers>=4.30",
+    "frustratometer @ git+https://github.com/HanaJaafari/Frustratometer@galpern2025",
+]
+
+[project.optional-dependencies]
+# Jupyter/VSCode extras for the notebooks in notebooks/.
+notebooks = ["ipykernel", "ipywidgets", "itables"]
+# scripts/benchmark.py only.
+benchmark = ["psutil"]
+
+[project.scripts]
+blend-and-disentangle-data = "blend_and_disentangle.zenodo:main"
 
 [tool.setuptools.packages.find]
 where = ["."]

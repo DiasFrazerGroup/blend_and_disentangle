@@ -3,29 +3,25 @@ channels:
   - conda-forge
 dependencies:
   - python=3.11
+  - pip
+  - git            # needed to pip-install frustratometer (AWSEM) from GitHub
+
+  # Compiled scientific stack — easier from conda-forge than from wheels.
+  # Everything else (torch, transformers, prody, py3Dmol, omegaconf,
+  # frustratometer, ...) is declared in pyproject.toml and installed by
+  #     pip install -e ".[notebooks]"
   - numpy>=1.24
+  - scipy>=1.10
   - pandas>=2.0
   - matplotlib>=3.7
-  - scipy>=1.10
+  - numba
   - biopython>=1.81
-  - ipykernel
-  - psutil
+  - seaborn
+  - tqdm
   - requests
   - pydantic>=2
-  - numba
-  - pyparsing<=3.1.1
-  - seaborn
+  - psutil
+
+  # Notebook support
+  - ipykernel
   - ipywidgets
-  - pip
-  - pip:
-    # PyTorch — CPU by default. For GPU support (recommended for ESM1v), replace after install:
-    #   pip install torch --index-url https://download.pytorch.org/whl/cu121  # CUDA 12.1
-    #   pip install torch --index-url https://download.pytorch.org/whl/cu118  # CUDA 11.8
-    - torch
-    - transformers>=4.30
-    - accelerate
-    - omegaconf
-    - prody
-    - py3Dmol
-    - itables
-    - "frustratometer @ git+https://github.com/HanaJaafari/Frustratometer@galpern2025"
