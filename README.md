@@ -1,7 +1,5 @@
 # Blend and Disentangle  —  Version 1.0
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.21241135.svg)](https://doi.org/10.5281/zenodo.21241135)
-
 > Galpern, E. A., Soler Sanchis, X., Pugh, C., Billeci, F., Frazer, J. & Dias, M.  
 > **Blending physics-based and inverse folding models to disentangle variant effects on stability and function.**  
 > *(manuscript in preparation)*
@@ -34,9 +32,6 @@ de_dark             =  kbTsel × psi_evo  −  de_fold   # dark energy change
 | `psi_evo` | evolutionary score |
 | `kbTsel × psi_evo` | evolutionary energy change |
 | `de_dark` | dark energy change |
-
-- **de_dark > 0**: evolutionary energy exceeds folding energy (dark energy regime)  
-- **de_dark < 0**: folding energy exceeds evolutionary energy
 
 ---
 
@@ -83,7 +78,7 @@ conda activate blend_and_disentangle
 python run.py --pdb AF-P04637-F1-model_v4.pdb
 python run.py --pdb AF-P04637-F1-model_v4.pdb --name TP53
 
-# Download AlphaFold structure automatically (tries v6, v4, v3, v2 in order)
+# Download AlphaFold structure automatically 
 python run.py --uniprot P04637
 python run.py --uniprot P04637 --name TP53
 ```
