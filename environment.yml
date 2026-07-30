@@ -18,9 +18,9 @@ dependencies:
   - ipywidgets
   - pip
   - pip:
-    # PyTorch — CPU version installed by default.
-    # For GPU (recommended for ESM1v): after creating the env, run:
-    #   pip install torch --index-url https://download.pytorch.org/whl/cu118
+    # PyTorch — CPU by default. For GPU support (recommended for ESM1v), replace after install:
+    #   pip install torch --index-url https://download.pytorch.org/whl/cu121  # CUDA 12.1
+    #   pip install torch --index-url https://download.pytorch.org/whl/cu118  # CUDA 11.8
     - torch
     - transformers>=4.30
     - accelerate

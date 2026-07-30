@@ -47,11 +47,6 @@ python -m ipykernel install --user --name blend_and_disentangle \
     --display-name "Blend & Disentangle"
 ```
 
-> **GPU (recommended for ESM1v):** after `conda activate`, replace the default CPU-only torch:
-> ```bash
-> pip install torch --index-url https://download.pytorch.org/whl/cu118
-> ```
-> AWSEM and PottsMPNN do not require a GPU.
 
 ---
 
