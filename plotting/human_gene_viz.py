@@ -17,11 +17,16 @@ LABEL_DE_DARK = "Dark Energy Change"
 
 
 def download_alphafold(uniprot_id: str, out_dir: str | Path = ".", fragment: int = 1) -> str:
-    """Download AlphaFold PDB (tries model versions 6, 4, 3, 2)."""
+    """Download AlphaFold PDB (tries model versions 6, 4, 3, 2); reuses a cached file."""
     import requests
 
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
+    for version in (6, 4, 3, 2):
+        cached = out_dir / f"AF-{uniprot_id}-F{fragment}-model_v{version}.pdb"
+        if cached.is_file():
+            print(f"Using cached: {cached}")
+            return str(cached)
     for version in (6, 4, 3, 2):
         fname = f"AF-{uniprot_id}-F{fragment}-model_v{version}.pdb"
         url = f"https://alphafold.ebi.ac.uk/files/{fname}"
@@ -189,7 +194,7 @@ def plot_heatmap(
     cmap: str = "RdBu_r",
     figsize: tuple[float, float] = (16, 4),
 ) -> None:
-    """Mutation × position heatmap (same style as BlendAndDisentangle.ipynb)."""
+    """Mutation × position heatmap, shared by all notebooks."""
     label = label if label is not None else score_col
     pivot = df.pivot_table(index="mut_aa", columns="position", values=score_col, aggfunc="mean")
     pivot = pivot.reindex(_AA_ORDER)
@@ -221,7 +226,7 @@ def create_color_bar(vmax: float, label: str, cmap: str = "RdBu_r") -> None:
 
 
 def view_3dmol(positions, colors: list[str], pdb_file: str | Path, chain: str = "A"):
-    """py3Dmol view with per-residue cartoon colouring (same scheme as BlendAndDisentangle.ipynb)."""
+    """py3Dmol view with per-residue cartoon colouring, shared by all notebooks."""
     import py3Dmol
 
     view = py3Dmol.view(js="https://3dmol.org/build/3Dmol.js")
@@ -248,7 +253,7 @@ def show_structure(
     """py3Dmol structure view coloured by per-residue mean score (RdBu_r, centred at 0).
 
     Shows a horizontal colorbar, then renders the structure inline in the notebook
-    output (VSCode, JupyterLab, Colab, Kaggle) — no external browser window.
+    output (VSCode, JupyterLab, Colab) — no external browser window.
     """
     label = label if label is not None else score_col
     site = df.groupby("position")[score_col].mean()

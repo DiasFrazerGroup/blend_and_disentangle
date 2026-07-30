@@ -19,8 +19,8 @@ try:
     import frustratometer
     from frustratometer import Structure, AWSEM
 except ImportError:
-    print("ERROR: frustratometer not found. Activate the awsem conda environment:")
-    print("  conda activate frustratometer_galpern2025")
+    print("ERROR: frustratometer not found. Install the package dependencies:")
+    print("  pip install -e .        (from the repository root)")
     sys.exit(1)
 
 from blend_and_disentangle.params import (

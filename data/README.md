@@ -1,8 +1,22 @@
 # Publication data tables
 
-Processed tables for reproducing paper figures. Download from Zenodo
-([doi.org/10.5281/zenodo.21241135](https://doi.org/10.5281/zenodo.21241135)) and extract into
-this `data/` directory (folder names/paths below must match).
+Processed tables for reproducing paper figures, published on Zenodo
+([doi.org/10.5281/zenodo.21241135](https://doi.org/10.5281/zenodo.21241135)) as one `.zip` per
+folder below.
+
+**You do not need to download anything by hand.** Every notebook fetches exactly the tables it
+uses on first run and skips files that are already here. To pre-fetch from a shell:
+
+```bash
+python -m blend_and_disentangle.zenodo                    # all five datasets (~400 MB)
+python -m blend_and_disentangle.zenodo megascale          # one dataset
+python -m blend_and_disentangle.zenodo cancer --files observed_variants.csv.gz
+```
+
+Only the requested members are transferred, so `cancer/observed_variants.csv.gz` costs 0.1 MB
+rather than the 44 MB of the archive that contains it. If you would rather download the archives
+from the Zenodo web page, extract each one into `data/<dataset>/` — the folder names and paths
+below must match.
 
 All files are gzip-compressed CSVs (`.csv.gz`) — `pandas.read_csv()` reads them
 transparently, no need to decompress first. All energies are in **kcal/mol**.
@@ -73,9 +87,9 @@ naming used for the other blends in those files (`de_fold_blend_awsem_proteinmpn
 
 **Demo data (not in this Zenodo download):** `notebooks/demo_data/demo_BCL2.csv` is a
 small, uncompressed, GitHub-tracked one-gene (BCL2, 4,541 variants) subset of this
-table, kept separately so `ExploreHumanGene.ipynb` has something to browse without
-downloading the full ~46 MB reference table. It's a plain `.csv`, not part of the
-Zenodo archive.
+table. `ExploreHumanGene.ipynb` falls back to it automatically when
+`human_subset/reference_dark_energy.csv.gz` is absent, so the gene browser still works
+offline (BCL2 only). It's a plain `.csv`, not part of the Zenodo archive.
 
 ### `mcsa/` — M-CSA enzyme active sites (Fig2C–E)
 

@@ -43,10 +43,7 @@ cd blend_and_disentangle
 conda env create -f environment.yml
 conda activate blend_and_disentangle
 pip install -e .
-python -m ipykernel install --user --name blend_and_disentangle \
-    --display-name "Blend & Disentangle"
 ```
-
 
 ---
 
@@ -54,13 +51,13 @@ python -m ipykernel install --user --name blend_and_disentangle \
 
 ### Single protein — interactive notebook
 
-Open `notebooks/BlendAndDisentangle.ipynb` in VSCode and select kernel **Blend & Disentangle**.  
+Open `notebooks/BlendAndDisentangle.ipynb` (Colab badge above, or locally in VSCode/JupyterLab with
+the `blend_and_disentangle` environment selected).  
 Enter a UniProt ID in section 2 — the AlphaFold structure is downloaded automatically.  
-The blend weight λ is set at the top of section 3 and can be adjusted freely.
+The blend weight λ is set at the top of section 3 and can be adjusted freely.  
+Per-protein CSVs are written to `notebooks/outputs/single_protein/` and reused on re-runs.
 
 To browse **pre-computed** results (no model runs), use `notebooks/ExploreHumanGene.ipynb` — search genes from the human reference subset, cancer genes, and human GoF/LoF proteins (e.g. `BCL2`, `TP53`, `KCNJ2`).
-
-Works on **Colab** and **Kaggle** too (see badge links at the top of the notebook).
 
 ---
 
@@ -228,10 +225,19 @@ Processed tables and reproduction notebooks for paper figures live in this repo:
 | `notebooks/mcsa_figures.ipynb` | M-CSA enzymes | Fig2C–E |
 | `notebooks/cancer_figures.ipynb` | cancer genes | Fig3 |
 | `notebooks/human_gof_lof_figures.ipynb` | human GoF/LoF | Fig4 |
-| `notebooks/ExploreHumanGene.ipynb` | human_subset ∪ cancer ∪ human_gof_lof | heatmaps + Mol* by gene name |
+| `notebooks/ExploreHumanGene.ipynb` | human_subset ∪ cancer ∪ human_gof_lof | heatmaps + 3D structures by gene name |
 
-**Data** is stored under `data/` (gitignored for the large tables; download from Zenodo —
-see `data/README.md`).
+**Data** lives under `data/` (large tables are gitignored). Each notebook downloads the tables it
+needs on first run, so there is no manual download step. To pre-fetch from the command line:
+
+```bash
+python -m blend_and_disentangle.zenodo                    # every dataset (~400 MB)
+python -m blend_and_disentangle.zenodo cancer             # one dataset
+python -m blend_and_disentangle.zenodo mcsa --files functional_sites_auprc_all.csv.gz
+```
+
+Downloads come from Zenodo ([doi.org/10.5281/zenodo.21241135](https://doi.org/10.5281/zenodo.21241135));
+only the requested files are transferred, and existing files are never re-downloaded.
 
 See `data/README.md` for table schemas. Plotting logic is in `plotting/`; notebooks call
 these modules and save standalone panels to `notebooks/outputs/`.
