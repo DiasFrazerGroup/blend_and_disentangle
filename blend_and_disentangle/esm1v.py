@@ -41,8 +41,9 @@ STANDARD_AAS = "ACDEFGHIKLMNPQRSTVWY"
 
 def load_model(model_id=MODEL_ID, device=None):
     """Load ESM1v from HuggingFace. Downloads weights on first call (~2.5 GB)."""
-    if device is None:
-        device = "cuda" if torch.cuda.is_available() else "cpu"
+    from blend_and_disentangle.device import resolve_device
+
+    device = resolve_device(device)
     print(f"  Loading {model_id} on {device}...")
     tokenizer = AutoTokenizer.from_pretrained(model_id)
     model = AutoModelForMaskedLM.from_pretrained(model_id).to(device)
@@ -170,7 +171,7 @@ def run_esm1v(sequence, output_csv, model_id=MODEL_ID, device=None, batch_size=3
         sequence:    Protein sequence string (single-letter AA codes).
         output_csv:  Output CSV path.
         model_id:    HuggingFace model ID (default: ESM1v ensemble member 1).
-        device:      "cuda" or "cpu" (auto-detected if None).
+        device:      "cuda", "mps", or "cpu" (auto: cuda → mps → cpu).
         batch_size:  Masked positions per forward pass.
 
     Returns:
@@ -198,7 +199,8 @@ def main():
     g.add_argument("--fasta",    help="FASTA file (first record used)")
     p.add_argument("--output",     required=True, help="Output CSV file")
     p.add_argument("--model_id",   default=MODEL_ID, help="HuggingFace model ID")
-    p.add_argument("--device",     default=None, help="cuda or cpu (auto-detected)")
+    p.add_argument("--device",     default=None,
+                   help="cuda, mps, or cpu (auto: cuda → mps → cpu)")
     p.add_argument("--batch_size", type=int, default=32)
     args = p.parse_args()
 

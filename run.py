@@ -176,7 +176,8 @@ def main():
                         help="Blend preset from params.py (default: awsem_pottsMPNN). "
                              "--lambda overrides the preset's lambda if both are given.")
     params.add_argument("--device",     default=None,
-                        help="PyTorch device: cuda or cpu (auto-detected)")
+                        help="PyTorch device: cuda, mps, or cpu "
+                             "(auto: cuda → mps → cpu)")
     params.add_argument("--batch_size", type=int, default=32,
                         help="ESM1v mask batch size (default: 32)")
 

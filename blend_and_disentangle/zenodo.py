@@ -68,10 +68,14 @@ _CHUNK = 1 << 20  # 1 MB
 
 
 def default_data_dir() -> Path:
-    """The repository's `data/` directory, or `./data` outside a checkout."""
-    repo_data = Path(__file__).resolve().parent.parent / "data"
-    if repo_data.is_dir():
-        return repo_data
+    """The repository's `data/` directory, or `./data` outside a checkout.
+
+    Prefer the package checkout even when `data/` has not been created yet
+    (Zenodo fetch creates it on first download).
+    """
+    repo_root = Path(__file__).resolve().parent.parent
+    if (repo_root / "pyproject.toml").is_file():
+        return repo_root / "data"
     return Path.cwd() / "data"
 
 

@@ -52,16 +52,16 @@ def load_model(pottsmpnn_dir=None, device=None):
 
     Args:
         pottsmpnn_dir: Path to external_models/PottsMPNN/ (auto-detected if None).
-        device:        "cuda" or "cpu" (auto-detected if None).
+        device:        "cuda", "mps", or "cpu" (auto: cuda → mps → cpu).
 
     Returns:
         (model, cfg_obj, device) tuple.
     """
     import torch
     from omegaconf import OmegaConf
+    from blend_and_disentangle.device import resolve_device
 
-    if device is None:
-        device = "cuda" if torch.cuda.is_available() else "cpu"
+    device = resolve_device(device)
     if pottsmpnn_dir is None:
         pottsmpnn_dir = _get_pottsmpnn_dir()
 
@@ -175,7 +175,7 @@ def run_pottsmpnn(pdb_file, output_csv, chain="A", pottsmpnn_dir=None, device=No
         output_csv:    Output CSV path.
         chain:         PDB chain identifier (default "A").
         pottsmpnn_dir: Path to external_models/PottsMPNN/ (auto-detected if None).
-        device:        "cuda" or "cpu" (auto-detected if None).
+        device:        "cuda", "mps", or "cpu" (auto: cuda → mps → cpu).
 
     Returns:
         DataFrame with columns [position, wt_aa, mut_aa, PottsMPNN_ddG].
@@ -203,7 +203,8 @@ def main():
     p.add_argument("--chain",  default="A",   help="PDB chain (default: A)")
     p.add_argument("--pottsmpnn_dir", default=None,
                    help="Path to external_models/PottsMPNN/ (auto-detected)")
-    p.add_argument("--device", default=None, help="cuda or cpu (auto-detected)")
+    p.add_argument("--device", default=None,
+                   help="cuda, mps, or cpu (auto: cuda → mps → cpu)")
     args = p.parse_args()
 
     print(f"PottsMPNN scoring: {args.pdb}")

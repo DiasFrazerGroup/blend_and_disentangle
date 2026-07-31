@@ -13,8 +13,11 @@ Usage:
 
 Custom CSV format (columns: uniprot_id, name):
     uniprot_id,name
-    P62988,UBB
+    Q5J5C9,Q5J5C9
     P04637,TP53
+
+Or use the packaged sets (AlphaFold PDBs downloaded automatically):
+    python scripts/benchmark.py --csv benchmark_data/proteins_10.csv --models awsem pottsmpnn
 
 Output files (in --output_dir):
     benchmark_results.csv   — per-protein, per-model timing + memory
@@ -36,8 +39,10 @@ import matplotlib.pyplot as plt
 import matplotlib.ticker as mticker
 
 # ── Default benchmark set: covers 76–928 aa ───────────────────────────────────
+# Note: monomeric ubiquitin P62988 is not in the AlphaFold DB (entry demerged);
+# Q5J5C9 is the 76 aa protein used in benchmark_data/proteins_10.csv.
 DEFAULT_PROTEINS = [
-    ("P62988", "UBB"),      # Ubiquitin         ~76 aa
+    ("Q5J5C9", "Q5J5C9"),   # (timing set)      ~76 aa
     ("P68871", "HBB"),      # Hemoglobin beta   ~147 aa
     ("P01116", "KRAS"),     # KRAS              ~189 aa
     ("P04637", "TP53"),     # TP53              ~393 aa
@@ -235,7 +240,7 @@ def main():
     p.add_argument("--output_dir", default="benchmark_results",
                    help="Directory for PDBs, CSVs, and output plot (default: benchmark_results/)")
     p.add_argument("--device", default=None,
-                   help="pytorch device: cuda or cpu (auto-detected)")
+                   help="pytorch device: cuda, mps, or cpu (auto: cuda → mps → cpu)")
     p.add_argument("--batch_size", type=int, default=32,
                    help="ESM1v batch size (default: 32)")
     args = p.parse_args()

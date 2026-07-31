@@ -42,15 +42,20 @@ git clone https://github.com/DiasFrazerGroup/blend_and_disentangle.git
 cd blend_and_disentangle
 conda env create -f environment.yml
 conda activate blend_and_disentangle
-pip install -e .
+pip install -e ".[notebooks]"   # + Jupyter extras used by notebooks/
 ```
 
-> **GPU (recommended for ESM1v):** after `pip install -e .`, replace the default CPU torch:
+> **GPU (recommended for ESM1v):** after `pip install -e .`, use a CUDA torch build on NVIDIA machines, or Apple MPS on Mac (auto-selected when available):
 > ```bash
 > pip install torch --index-url https://download.pytorch.org/whl/cu121   # CUDA 12.1
 > pip install torch --index-url https://download.pytorch.org/whl/cu118   # CUDA 11.8
+> # Apple Silicon: the default pip/conda torch already includes MPS — no extra install.
+> # Force a device:  python run.py --uniprot P04637 --device mps
+> #                  python run.py --uniprot P04637 --device cuda
+> #                  python run.py --uniprot P04637 --device cpu
 > ```
-> AWSEM and PottsMPNN run on CPU only. ESM1v on CPU takes ~25–45 min per protein; on a T4 GPU ~1.5–3 min.
+> AWSEM runs on CPU only. PottsMPNN and ESM1v use CUDA or Apple MPS when available.
+> ESM1v on CPU takes ~25–45 min per protein; on a T4 GPU ~1.5–3 min (Apple MPS is typically much faster than CPU, though usually slower than a discrete NVIDIA GPU).
 
 ---
 
@@ -182,7 +187,16 @@ results/
 ## Benchmark
 
 Measured on a single CPU core (Intel Xeon) using human proteome AlphaFold structures (v6), 54–600 residues.  
-Benchmark protein sets are in `benchmark_data/proteins_{1,10,100}.csv`.  
+Benchmark protein sets are in `benchmark_data/proteins_{1,10,100}.csv` (`uniprot_id`, `name`, `length` — AlphaFold PDBs are downloaded automatically).  
+Reproduce timings locally with:
+
+```bash
+python scripts/benchmark.py --csv benchmark_data/proteins_1.csv --models awsem pottsmpnn
+python scripts/benchmark.py --csv benchmark_data/proteins_10.csv --models awsem pottsmpnn
+# Default 6-protein length sweep (76–928 aa); add esm1v only if you have a GPU:
+python scripts/benchmark.py --models awsem pottsmpnn
+```
+
 ESM1v timings are approximate and depend on GPU model and batch size.
 
 **AWSEM** — scales as O(L²), single CPU core:
