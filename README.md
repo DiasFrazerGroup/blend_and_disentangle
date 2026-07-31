@@ -59,19 +59,106 @@ pip install -e ".[notebooks]"   # + Jupyter extras used by notebooks/
 
 ---
 
-## Usage
+## Notebooks (Google Colab ready)
 
-### Single protein — interactive notebook
+All notebooks below run in **Google Colab** (click the badge) or locally from `notebooks/` with the
+`blend_and_disentangle` environment. On Colab they clone this repository and install what is missing;
+on a local checkout they reuse the environment and download only missing data into `data/`.
 
-Open `notebooks/BlendAndDisentangle.ipynb` (Colab badge above, or locally in VSCode/JupyterLab with
-the `blend_and_disentangle` environment selected).  
-Enter a UniProt ID in section 2 — the AlphaFold structure is downloaded automatically.  
-The blend weight λ is set at the top of section 3 and can be adjusted freely.  
-Per-protein CSVs are written to `notebooks/outputs/single_protein/` and reused on re-runs.
+### 1. Predict and visualise folding / dark energy on any protein
 
-To browse **pre-computed** results (no model runs), use `notebooks/ExploreHumanGene.ipynb` — search genes from the human reference subset, cancer genes, and human GoF/LoF proteins (e.g. `BCL2`, `TP53`, `KCNJ2`).
+[`notebooks/BlendAndDisentangle.ipynb`](notebooks/BlendAndDisentangle.ipynb)
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/DiasFrazerGroup/blend_and_disentangle/blob/main/notebooks/BlendAndDisentangle.ipynb)
+
+Runs the full pipeline on a **single protein**, turning a structure into a mechanistic decomposition
+of every possible single–amino-acid substitution. Starting from a protein structure it:
+
+1. scores all point mutations with a physics-based model (**AWSEM**) and an inverse-folding model (**PottsMPNN**);
+2. **blends** the two into a folding energy change Δ*E*<sup>fold</sup> — a calibrated proxy for the experimental folding-stability change ΔΔG (blend weight λ);
+3. runs the protein language model **ESM1v** to obtain an evolutionary score ΔΨ<sup>evo</sup>; and
+4. **disentangles** the evolutionary signal into a folding-stability part (Δ*E*<sup>fold</sup>) and a *dark energy* part (Δ*E*<sup>dark</sup>) — the evolutionary constraint on function *beyond* folding.
+
+Each result is shown as a per-residue heatmap and a 3D structure coloured by energy change.
+Enter a UniProt ID (AlphaFold structure downloaded automatically) or upload a PDB. On Colab, pick a
+GPU runtime for ESM1v (**Runtime → Change runtime type → T4 GPU**). Results are written to
+`notebooks/outputs/single_protein/` and reused on re-runs.
+
+### 2. Visualise results for the human genes studied in the paper
+
+[`notebooks/ExploreHumanGene.ipynb`](notebooks/ExploreHumanGene.ipynb)
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/DiasFrazerGroup/blend_and_disentangle/blob/main/notebooks/ExploreHumanGene.ipynb)
+
+Visualise **Δ*E*<sup>fold</sup>** (Folding Energy Change) and **Δ*E*<sup>dark</sup>** (Dark Energy Change)
+in heatmaps and 3D structures for human proteins — using **pre-computed** results (no model re-runs).
+Version 1.0 includes precomputed scores for the genes studied in the manuscript. Enter an HGNC gene
+symbol or UniProt ID (e.g. `BCL2`, `TP53`, `KCNJ2`). The gene catalogue is the union of the sources
+that are present:
+
+| Source | Genes | Download |
+|---|---|---|
+| `human_subset` | 200 reference genes (e.g. `BCL2`) | ~46 MB |
+| `cancer` | 80 cancer genes (e.g. `TP53`) | ~44 MB |
+| `human_gof_lof` | 714 GoF/LoF genes (e.g. `KCNJ2`) | ~274 MB — set `INCLUDE_GOF_LOF = True` |
+
+### 3. Reproduce the article main figures
+
+These notebooks reproduce the paper panels from pre-exported Zenodo tables — **no model runs**.
+Data: [doi.org/10.5281/zenodo.21241135](https://doi.org/10.5281/zenodo.21241135).
+
+#### Megascale figures (Fig1 + Fig2A/B)
+
+[`notebooks/megascale_figures.ipynb`](notebooks/megascale_figures.ipynb)
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/DiasFrazerGroup/blend_and_disentangle/blob/main/notebooks/megascale_figures.ipynb)
+
+Reproduce the global-benchmark panels from the **megascale** dataset (Tsuboyama *et al.* 2023):
+experimental folding-stability changes (ΔΔG) for single-site variants of 335 proteins
+(189 natural domains + 146 de novo designs).
+
+- **Fig 1 — does blending help globally?** For each blend weight λ, how well does the blended
+  Δ*E*<sup>fold</sup> correlate (Pearson r) with the experimental ΔΔG?
+- **Fig 2A/B — where does blending help?** RMSE against experimental ΔΔG as a function of how
+  functionally constrained a site is (dark-energy percentile).
+
+#### M-CSA enzyme figures (Fig2C–E)
+
+[`notebooks/mcsa_figures.ipynb`](notebooks/mcsa_figures.ipynb)
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/DiasFrazerGroup/blend_and_disentangle/blob/main/notebooks/mcsa_figures.ipynb)
+
+Reproduce the enzyme active-site panels at **annotated catalytic residues** from the Mechanism and
+Catalytic Site Atlas (M-CSA).
+
+- **Fig 2C** — TEM-1 β-lactamase: Δ*E*<sup>fold</sup> at each catalytic residue, pure vs. AWSEM-blend models.
+- **Fig 2D** — the same comparison across all M-CSA enzymes (per-protein mean at active sites).
+- **Fig 2E** — how well each model's **dark energy** separates annotated catalytic sites from the rest (AUPRC).
+
+#### Cancer gene figures (Fig3)
+
+[`notebooks/cancer_figures.ipynb`](notebooks/cancer_figures.ipynb)
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/DiasFrazerGroup/blend_and_disentangle/blob/main/notebooks/cancer_figures.ipynb)
+
+Reproduce the cancer variant-decomposition panels. Somatic missense variants in cancer-driver genes
+(from IntOGen) are decomposed into Δ*E*<sup>fold</sup> and Δ*E*<sup>dark</sup>. Central finding:
+**oncogene** drivers largely preserve stability but carry high dark energy, whereas
+**tumour-suppressor** drivers are dominated by destabilisation.
+
+- **Fig 3A/B** — mean Δ*E*<sup>fold</sup> vs Δ*E*<sup>dark</sup> as a function of pathogenicity percentile.
+- **Fig 3G** — per-gene averages for the top 10% most pathogenic variants.
+
+#### Human GoF/LoF figures (Fig4)
+
+[`notebooks/human_gof_lof_figures.ipynb`](notebooks/human_gof_lof_figures.ipynb)
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/DiasFrazerGroup/blend_and_disentangle/blob/main/notebooks/human_gof_lof_figures.ipynb)
+
+Reproduce the gain-/loss-of-function panels. Pathogenic missense variants from 714 genes
+(HGMD-derived, curated by Gerasimavicius *et al.*) are annotated as **gain-of-function (GOF)** or
+**loss-of-function (LOF)**; putatively benign gnomAD variants serve as controls.
+
+- **Fig 4A** — distribution of Δ*E*<sup>fold</sup> and Δ*E*<sup>dark</sup> per class.
+- **Fig 4B** — median folding vs dark energy for GOF variants across every pure and blend model.
 
 ---
+
+## Usage
 
 ### Single protein — command line
 
@@ -236,20 +323,11 @@ Scale across cluster nodes by splitting `--input_csv` into parallel batches.
 
 ---
 
-## Publication figures & data
+## Data
 
-Processed tables and reproduction notebooks for paper figures live in this repo:
-
-| Notebook | Dataset | Figures |
-|----------|---------|---------|
-| `notebooks/megascale_figures.ipynb` | megascale | Fig1, Fig2A–B |
-| `notebooks/mcsa_figures.ipynb` | M-CSA enzymes | Fig2C–E |
-| `notebooks/cancer_figures.ipynb` | cancer genes | Fig3 |
-| `notebooks/human_gof_lof_figures.ipynb` | human GoF/LoF | Fig4 |
-| `notebooks/ExploreHumanGene.ipynb` | human_subset ∪ cancer ∪ human_gof_lof | heatmaps + 3D structures by gene name |
-
-**Data** lives under `data/` (large tables are gitignored). Each notebook downloads the tables it
-needs on first run, so there is no manual download step. To pre-fetch from the command line:
+Processed tables for the figure and gene-browser notebooks live under `data/` (large files are
+gitignored). Each notebook downloads the tables it needs on first run. To pre-fetch from the
+command line:
 
 ```bash
 python -m blend_and_disentangle.zenodo                    # every dataset (~400 MB)
@@ -260,8 +338,8 @@ python -m blend_and_disentangle.zenodo mcsa --files functional_sites_auprc_all.c
 Downloads come from Zenodo ([doi.org/10.5281/zenodo.21241135](https://doi.org/10.5281/zenodo.21241135));
 only the requested files are transferred, and existing files are never re-downloaded.
 
-See `data/README.md` for table schemas. Plotting logic is in `plotting/`; notebooks call
-these modules and save standalone panels to `notebooks/outputs/`.
+See [`data/README.md`](data/README.md) for table schemas. Plotting logic is in `plotting/`;
+notebooks save standalone panels to `notebooks/outputs/`.
 
 ---
 
