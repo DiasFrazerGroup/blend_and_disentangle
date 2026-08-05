@@ -2,7 +2,7 @@
 
 > Galpern, E. A., Soler Sanchis, X., Pugh, C., Billeci, F., Frazer, J. & Dias, M.  
 > **Blending physics-based and inverse folding models to disentangle variant effects on stability and function.**  
-> *(manuscript in preparation)*
+> *bioRxiv* 2026.07.30.741764; doi: [https://doi.org/10.64898/2026.07.30.741764](https://doi.org/10.64898/2026.07.30.741764)
 
 **Data:** the processed tables needed to reproduce the paper figures are on Zenodo:
 [doi.org/10.5281/zenodo.21241135](https://doi.org/10.5281/zenodo.21241135). See
@@ -349,7 +349,7 @@ notebooks save standalone panels to `notebooks/outputs/`.
 
 > Galpern, E. A., Soler Sanchis, X., Pugh, C., Billeci, F., Frazer, J. & Dias, M.  
 > Blending physics-based and inverse folding models to disentangle variant effects on stability and function.  
-> *(manuscript in preparation)*
+> *bioRxiv* 2026.07.30.741764; doi: [https://doi.org/10.64898/2026.07.30.741764](https://doi.org/10.64898/2026.07.30.741764)
 
 **Dark energy framework:**
 
