@@ -8,6 +8,8 @@
 [doi.org/10.5281/zenodo.21241135](https://doi.org/10.5281/zenodo.21241135). See
 [`data/README.md`](data/README.md) for what's in each file.
 
+**License:** [MIT](LICENSE) — Copyright (c) 2026 DiasFrazerGroup.
+
 This software does two things:
 
 **1. Blend structural models for ΔΔG prediction.**  

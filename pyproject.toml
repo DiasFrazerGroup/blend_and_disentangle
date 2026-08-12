@@ -6,6 +6,8 @@ build-backend = "setuptools.build_meta"
 name = "blend_and_disentangle"
 version = "1.0.0"
 description = "Blend physics-based and inverse folding models to disentangle variant effects on stability and function"
+readme = "README.md"
+license = { file = "LICENSE" }
 requires-python = ">=3.10"
 
 # `pip install -e .` installs everything the pipeline needs. frustratometer
